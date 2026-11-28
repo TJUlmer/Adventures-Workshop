@@ -23,7 +23,7 @@
     CardCompositeLayerId
   } from '$lib/cards/types';
   import { abilityIsEmpty } from '$lib/cards/types';
-  import { primaryCardName, resolvedHeroName } from '$lib/characters/factory';
+  import { primaryCardName, resolvedHeroName, sidekickForCardOwner } from '$lib/characters/factory';
   import type { Character } from '$lib/characters/types';
   import type { CustomSymbol } from '$lib/symbols/types';
   import { CARD_EDIT_MARKERS } from '$lib/cards/edit-targets';
@@ -164,12 +164,11 @@
   const printedRibbonName = $derived.by(() => {
     if (card.name.trim()) return card.name;
     if (!isHero) return shortName || 'Villain Name';
-    if (card.owner === 'sidekick') {
-      return (
-        firstRibbonName(character?.sidekick.subtitle, character?.sidekick.name) || 'Sidekick'
-      );
-    }
     if (card.owner === 'any') return 'ANY';
+    const sidekick = character && sidekickForCardOwner(character, card.owner);
+    if (sidekick || card.owner === 'sidekick') {
+      return firstRibbonName(sidekick?.subtitle, sidekick?.name) || 'Sidekick';
+    }
     const extra = character?.additionalCards.find((entry) => entry.id === card.owner);
     return firstRibbonName(extra?.subtitle, extra?.name, shortName) || 'Hero Name';
   });

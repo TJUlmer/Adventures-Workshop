@@ -81,7 +81,7 @@ function officialAttackType(attackType: AttackType): OfficialAttackType | null {
 
 function comparableProfile(analysis: CharacterActionAnalysis): ComparableProfile {
   const primary = analysis.fighters.find((fighter) => fighter.kind === 'primary');
-  const sidekick = analysis.fighters.find((fighter) => fighter.kind === 'sidekick');
+  const sidekick = analysis.fighters.find((fighter) => fighter.kind === 'sidekick' && fighter.id === null);
   const hasAdditional = analysis.fighters.some((fighter) => fighter.kind === 'additional');
 
   if (hasAdditional) {
@@ -257,7 +257,7 @@ function formatAverage(value: number): string {
 
 function similarityMetrics(analysis: CharacterActionAnalysis): SimilarityMetric[] {
   const primary = analysis.fighters.find((fighter) => fighter.kind === 'primary');
-  const sidekick = analysis.fighters.find((fighter) => fighter.kind === 'sidekick');
+  const sidekick = analysis.fighters.find((fighter) => fighter.kind === 'sidekick' && fighter.id === null);
   const metrics: SimilarityMetric[] = [];
   const add = (
     value: NumericInput,
@@ -387,7 +387,7 @@ export function compareCharacterWithOfficial(
   );
   const profile = comparableProfile(analysis);
   const primary = analysis.fighters.find((fighter) => fighter.kind === 'primary');
-  const sidekick = analysis.fighters.find((fighter) => fighter.kind === 'sidekick');
+  const sidekick = analysis.fighters.find((fighter) => fighter.kind === 'sidekick' && fighter.id === null);
   const deckRows = rows.filter(
     (row) => row.deckCoverage === 'complete' && row.deckModel !== 'choice-pool'
   );

@@ -86,12 +86,9 @@ export interface CardbackDesign {
  * One sub-object rather than a list: every template the character card comes
  * in shows at most one sidekick *concept* — a single tracked individual, or an
  * undifferentiated swarm of copies — never several distinct named companions
- * side by side. `enabled` off is what selects the quote panel instead; nothing
- * about `name`, `attackType`, `health` or `count` is drawn on the character
- * card even when it is on, since that card prints the fixed word "SIDEKICK"
- * rather than an identity. `name` exists to be picked up elsewhere: labelling
- * which of a hero's action cards this figure may play, and naming the piece in
- * a Tabletop Simulator export. `subtitle` is the optional shorter form used
+ * side by side. Turning `enabled` off selects the quote panel. The companion's
+ * name labels its stat line and identifies which action cards it may play.
+ * `subtitle` is the optional shorter form used
  * only where that name must fit in an action-card ribbon.
  *
  * `multiple` is not asked for directly — the editor derives it from `count`
@@ -152,6 +149,7 @@ export interface HeroCharacterCard {
   health: number | null;
   move: number;
   abilities: CharacterAbility[];
+  sidekick?: HeroSidekick;
   quote: HeroQuote;
   characterCard: CharacterCardDesign;
 }

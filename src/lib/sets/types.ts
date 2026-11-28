@@ -505,8 +505,8 @@ export type SetId = Id<'Set'>;
  * a version newer than this build understands is refused.
  */
 /** v78 — decks gained sparse card-back and card-style overrides. */
-/** v81 preserves per-copy symbol choices and the restricted symbol/badge/tuck style layer. */
-export const SET_SCHEMA_VERSION = 81;
+/** v82 preserves independent sidekicks on additional hero character cards. */
+export const SET_SCHEMA_VERSION = 82;
 
 /**
  * What a set is for.

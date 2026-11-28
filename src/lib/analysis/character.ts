@@ -5,7 +5,8 @@ import {
   isAttackCapableSymbol,
   isDefenseCapableSymbol
 } from '$lib/cards/types';
-import type { Character, CharacterId, HeroCharacterCard } from '$lib/characters/types';
+import { sidekickForCardOwner } from '$lib/characters/factory';
+import type { Character, CharacterId, HeroSidekick } from '$lib/characters/types';
 import { hasArtwork } from '$lib/core/artwork';
 import type { AdventureSet } from '$lib/sets/types';
 import type {
@@ -148,10 +149,11 @@ interface ResolvedOwner {
 
 function resolveOwner(character: Character, owner: CardOwner): ResolvedOwner {
   if (owner === 'hero') return { kind: 'primary', label: character.name, order: 0 };
-  if (owner === 'sidekick') {
+  const sidekick = sidekickForCardOwner(character, owner);
+  if (sidekick) {
     return {
       kind: 'sidekick',
-      label: character.sidekick.name || 'Sidekick',
+      label: sidekick.name || 'Sidekick',
       order: character.additionalCards.length + 1
     };
   }
@@ -160,8 +162,8 @@ function resolveOwner(character: Character, owner: CardOwner): ResolvedOwner {
   }
 
   const additionalIndex = character.additionalCards.findIndex((identity) => identity.id === owner);
-  if (additionalIndex >= 0) {
-    const identity = character.additionalCards[additionalIndex] as HeroCharacterCard;
+  const identity = character.additionalCards[additionalIndex];
+  if (identity) {
     return { kind: 'additional', label: identity.name, order: additionalIndex + 1 };
   }
 
@@ -240,19 +242,23 @@ function fighterProfiles(character: Character): FighterProfile[] {
     });
   }
 
-  if (character.sidekick.enabled) {
+  const addSidekick = (sidekick: HeroSidekick | undefined, id: FighterProfile['id']): void => {
+    if (!sidekick?.enabled) return;
     fighters.push({
       kind: 'sidekick',
-      id: null,
-      name: character.sidekick.name || 'Sidekick',
-      attackType: character.sidekick.attackType,
-      health: character.sidekick.health,
+      id,
+      name: sidekick.name || 'Sidekick',
+      attackType: sidekick.attackType,
+      health: sidekick.health,
       move: null,
-      figureCount: Math.max(0, Math.trunc(character.sidekick.count)),
-      multiple: character.sidekick.multiple,
-      healthTracked: character.sidekick.health !== null
+      figureCount: Math.max(0, Math.trunc(sidekick.count)),
+      multiple: sidekick.multiple,
+      healthTracked: sidekick.health !== null
     });
-  }
+  };
+
+  addSidekick(character.sidekick, null);
+  for (const identity of character.additionalCards) addSidekick(identity.sidekick, identity.id);
 
   return fighters;
 }

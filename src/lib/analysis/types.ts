@@ -77,6 +77,7 @@ export type FighterProfileKind = 'primary' | 'additional' | 'sidekick';
 /** One stat line printed on a hero character card. */
 export interface FighterProfile {
   kind: FighterProfileKind;
+  /** A sidekick uses its additional card's id, or null for the primary companion. */
   id: CharacterId | HeroCharacterCardId | null;
   name: string;
   attackType: AttackType;

@@ -8,6 +8,7 @@
     createCharacterAbility,
     createCharacterCard,
     createHeroCharacterCard,
+    createHeroSidekick,
     primaryCardName,
     suggestedGroupName
   } from '$lib/characters/factory';
@@ -16,7 +17,9 @@
     CharacterAbility,
     CharacterCardDesign,
     CharacterId,
-    HeroCharacterCardId
+    HeroCharacterCardId,
+    HeroQuote,
+    HeroSidekick
   } from '$lib/characters/types';
   import { CHARACTER_ROLE_META } from '$lib/characters/types';
   import type { DeckId, DeckKind } from '$lib/decks/types';
@@ -46,6 +49,7 @@
   import StylePanel from './StylePanel.svelte';
   import WorkspaceHeader from './WorkspaceHeader.svelte';
 
+  const defaultQuoteInk = createCharacterCard().quoteInk;
   const ATTACK_TYPE_OPTIONS = ATTACK_TYPES.map((type) => ({
     value: type,
     label: ATTACK_TYPE_LABELS[type]
@@ -261,6 +265,133 @@
       format={(scale) => `${Math.round(scale * 100)}%`}
       onchange={onScale}
     />
+  </Section>
+{/snippet}
+
+{#snippet sidekickSection(
+  sidekick: HeroSidekick | undefined,
+  quote: HeroQuote,
+  design: CharacterCardDesign,
+  characterId: CharacterId,
+  cardId?: HeroCharacterCardId,
+  onCreate?: (companion: HeroSidekick) => void
+)}
+  <Section
+    title="Sidekick"
+    description="The lower block on this sheet — a tracked companion, a swarm of identical copies, or a quote when there is none."
+  >
+    <Switch
+      checked={sidekick?.enabled ?? false}
+      label="This character has a sidekick"
+      hint="Prints the companion’s attack type and starting health or token count in the lower block."
+      onchange={(value) => {
+        const companion = sidekick ?? createHeroSidekick();
+        companion.enabled = value;
+        if (value) companion.multiple = companion.count > 1;
+        if (!sidekick) onCreate?.(companion);
+      }}
+    />
+
+    {#if sidekick?.enabled}
+      <div class="tiles sidekick-fields">
+        <Field label="Sidekick name" hint="Used on this character card and to label the companion’s action cards.">
+          <TextInput bind:value={sidekick.name} placeholder="Name this sidekick" />
+        </Field>
+
+        <Field label="Shortened name" hint="Used on the action card ribbon. Blank uses the full name.">
+          <TextInput bind:value={sidekick.subtitle} placeholder="e.g. Watson" />
+        </Field>
+
+        <Field label="Attack type">
+          <SegmentedControl
+            label="Sidekick attack type"
+            value={sidekick.attackType}
+            segments={ATTACK_TYPE_OPTIONS}
+            onchange={(value) => (sidekick.attackType = value)}
+          />
+        </Field>
+
+        <!--
+          Copies drives which layout prints, not a separate toggle: one
+          copy is a single tracked figure — the health badge — and more
+          than one is an unnamed swarm — the token stack, or a health
+          badge of its own once Starting health says the swarm carries
+          one worth printing. `multiple` is derived here rather than
+          asked for directly. Starting health is untouched by this —
+          switching between one copy and several never overwrites
+          whatever value is already there.
+        -->
+        <Field label="Copies" inline hint="One tracked figure, or several identical copies.">
+          <NumberInput
+            value={sidekick.count}
+            min={1}
+            max={12}
+            onchange={(value) => {
+              sidekick.count = value;
+              sidekick.multiple = value > 1;
+            }}
+          />
+        </Field>
+
+        <Field label="Starting health" inline>
+          <NumberInput
+            value={sidekick.health ?? 0}
+            min={1}
+            max={40}
+            onchange={(value) => (sidekick.health = value)}
+          />
+        </Field>
+      </div>
+    {:else}
+      <div class="tiles sidekick-fields quote-fields">
+        <Field label="Quote">
+          <TextArea
+            bind:value={quote.text}
+            rows={2}
+            placeholder="A memorable line goes here."
+          />
+        </Field>
+        <Field label="Attribution">
+          <TextInput bind:value={quote.attribution} placeholder="Who said it" />
+        </Field>
+        <!--
+          The quote panel is part of the character card, which sits
+          outside the style cascade — so this resets to the template's
+          own colour rather than inheriting. See `CharacterCardPanel`,
+          where the rest of this sheet's colours carry the same pair.
+        -->
+        <FillEditor
+          label="Quote colour"
+          value={design.quoteInk}
+          origin="the template"
+          overridden={!sameFill(design.quoteInk, defaultQuoteInk)}
+          resetTitle="Back to the template’s own colour"
+          onchange={(quoteInk: Fill) =>
+            workshop.editCharacterCard(characterId, (card) => (card.quoteInk = quoteInk), cardId)}
+          onreset={() =>
+            workshop.editCharacterCard(
+              characterId,
+              (card) => (card.quoteInk = { ...defaultQuoteInk }),
+              cardId
+            )}
+        />
+        <Slider
+          label="Quote text size"
+          value={design.quoteScale}
+          min={0.6}
+          max={1.6}
+          step={0.02}
+          neutral={1}
+          format={(scale) => `${Math.round(scale * 100)}%`}
+          onchange={(quoteScale) =>
+            workshop.editCharacterCard(
+              characterId,
+              (card) => (card.quoteScale = quoteScale),
+              cardId
+            )}
+        />
+      </div>
+    {/if}
   </Section>
 {/snippet}
 
@@ -529,121 +660,9 @@
           (index) => removeAbilityFrom(character.abilities, index)
         )}
 
-        <Section
-          title="Sidekick"
-          description="The lower block on this sheet — a tracked companion, a swarm of identical copies, or a quote when there is none."
-        >
-          <Switch
-            checked={character.sidekick.enabled}
-            label="This hero has a sidekick"
-            hint="A minimal companion — a name and a stat line, not a card of its own. One with abilities and a sheet of its own is a character card instead — see +1 character card on Identity."
-            onchange={(value) => {
-              character.sidekick.enabled = value;
-              // `multiple` tracks `count` rather than being asked for
-              // directly — keep it in sync the moment the fields appear.
-              if (value) character.sidekick.multiple = character.sidekick.count > 1;
-            }}
-          />
-
-          {#if character.sidekick.enabled}
-            <div class="tiles sidekick-fields">
-              <Field label="Sidekick name" hint="Not printed on the character card. Used to label its own action cards.">
-                <TextInput bind:value={character.sidekick.name} placeholder="Name this sidekick" />
-              </Field>
-
-              <Field label="Shortened name" hint="Used on the action card ribbon. Blank uses the full name.">
-                <TextInput bind:value={character.sidekick.subtitle} placeholder="e.g. Watson" />
-              </Field>
-
-              <Field label="Attack type">
-                <SegmentedControl
-                  label="Sidekick attack type"
-                  value={character.sidekick.attackType}
-                  segments={ATTACK_TYPE_OPTIONS}
-                  onchange={(value) => (character.sidekick.attackType = value)}
-                />
-              </Field>
-
-              <!--
-                Copies drives which layout prints, not a separate toggle: one
-                copy is a single tracked figure — the health badge — and more
-                than one is an unnamed swarm — the token stack, or a health
-                badge of its own once Starting health says the swarm carries
-                one worth printing. `multiple` is derived here rather than
-                asked for directly. Starting health is untouched by this —
-                switching between one copy and several never overwrites
-                whatever value is already there.
-              -->
-              <Field label="Copies" inline hint="One tracked figure, or several identical copies.">
-                <NumberInput
-                  value={character.sidekick.count}
-                  min={1}
-                  max={12}
-                  onchange={(value) => {
-                    character.sidekick.count = value;
-                    character.sidekick.multiple = value > 1;
-                  }}
-                />
-              </Field>
-
-              <Field label="Starting health" inline>
-                <NumberInput
-                  value={character.sidekick.health ?? 0}
-                  min={1}
-                  max={40}
-                  onchange={(value) => (character.sidekick.health = value)}
-                />
-              </Field>
-            </div>
-          {:else}
-            <div class="tiles sidekick-fields quote-fields">
-              <Field label="Quote">
-                <TextArea
-                  bind:value={character.quote.text}
-                  rows={2}
-                  placeholder="A memorable line goes here."
-                />
-              </Field>
-              <Field label="Attribution">
-                <TextInput bind:value={character.quote.attribution} placeholder="Who said it" />
-              </Field>
-              <!--
-                The quote panel is part of the character card, which sits
-                outside the style cascade — so this resets to the template's
-                own colour rather than inheriting. See `CharacterCardPanel`,
-                where the rest of this sheet's colours carry the same pair.
-              -->
-              <FillEditor
-                label="Quote colour"
-                value={character.characterCard.quoteInk}
-                origin="the template"
-                overridden={!sameFill(character.characterCard.quoteInk, createCharacterCard().quoteInk)}
-                resetTitle="Back to the template’s own colour"
-                onchange={(quoteInk: Fill) =>
-                  workshop.editCharacterCard(character.id, (card) => (card.quoteInk = quoteInk))}
-                onreset={() =>
-                  workshop.editCharacterCard(
-                    character.id,
-                    (card) => (card.quoteInk = { ...createCharacterCard().quoteInk })
-                  )}
-              />
-              <Slider
-                label="Quote text size"
-                value={character.characterCard.quoteScale}
-                min={0.6}
-                max={1.6}
-                step={0.02}
-                neutral={1}
-                format={(scale) => `${Math.round(scale * 100)}%`}
-                onchange={(quoteScale) =>
-                  workshop.editCharacterCard(
-                    character.id,
-                    (card) => (card.quoteScale = quoteScale)
-                  )}
-              />
-            </div>
-          {/if}
-        </Section>
+        {@render sidekickSection(
+          character.sidekick, character.quote, character.characterCard, character.id
+        )}
 
         <CharacterCardPanel characterId={character.id} design={character.characterCard} />
       {:else if characterEditorView.tab === 'cardback'}
@@ -717,49 +736,16 @@
           (abilityIndex) => removeAbilityFrom(extra.abilities, abilityIndex)
         )}
 
-        <Section
-          title="Quote"
-          description="The lower block on this character card when it has no sidekick."
-        >
-          <div class="tiles quote-fields">
-            <Field label="Quote">
-              <TextArea bind:value={extra.quote.text} rows={2} placeholder="A memorable line goes here." />
-            </Field>
-            <Field label="Attribution">
-              <TextInput bind:value={extra.quote.attribution} placeholder="Who said it" />
-            </Field>
-            <FillEditor
-              label="Quote colour"
-              value={extra.characterCard.quoteInk}
-              origin="the template"
-              overridden={!sameFill(extra.characterCard.quoteInk, createCharacterCard().quoteInk)}
-              resetTitle="Back to the template’s own colour"
-              onchange={(quoteInk: Fill) =>
-                workshop.editCharacterCard(character.id, (card) => (card.quoteInk = quoteInk), extra.id)}
-              onreset={() =>
-                workshop.editCharacterCard(
-                  character.id,
-                  (card) => (card.quoteInk = { ...createCharacterCard().quoteInk }),
-                  extra.id
-                )}
-            />
-            <Slider
-              label="Quote text size"
-              value={extra.characterCard.quoteScale}
-              min={0.6}
-              max={1.6}
-              step={0.02}
-              neutral={1}
-              format={(scale) => `${Math.round(scale * 100)}%`}
-              onchange={(quoteScale) =>
-                workshop.editCharacterCard(
-                  character.id,
-                  (card) => (card.quoteScale = quoteScale),
-                  extra.id
-                )}
-            />
-          </div>
-        </Section>
+        {@render sidekickSection(
+          extra.sidekick,
+          extra.quote,
+          extra.characterCard,
+          character.id,
+          extra.id,
+          (sidekick) => {
+            extra.sidekick = sidekick;
+          }
+        )}
 
         <CharacterCardPanel characterId={character.id} design={extra.characterCard} cardId={extra.id} />
       {/if}

@@ -72,8 +72,9 @@ TypeScript is pinned to `~6` because `svelte-check` does not run on 7 yet.
   flattened by `resolveStyleForCard()`. Overrides are sparse — "inherit" is an
   absent key. Card colours are concrete values, never `var(--…)`. The hero character
   card is the one card that does not go through this cascade.
-- **Roles:** `hero`, `villain`, `minion`, `sidekick` — `sidekick` is a field on a
-  hero (`Character.sidekick`), not a directly-selectable roster role.
+- **Roles:** `hero`, `villain`, `minion`, `sidekick` — a hero's primary and
+  additional character cards each store a `sidekick` field. Sidekicks are
+  companions on those cards.
 - **One store:** `state/workshop.svelte.ts`. Editors read their subject from the
   store, never as a prop. Shared child editors address subjects by typed reference
   (`{ entity: 'card', id }`) and mutate through store commands. Library commands are
@@ -82,7 +83,7 @@ TypeScript is pinned to `~6` because `svelte-check` does not run on 7 yet.
   document and recorded by the deep autosave observer. Do not add separate editor
   histories or persist checkpoints. Document loads and accepted contributions reset it.
 - **Any new persisted field needs a branch in `sets/normalize.ts`**, or existing
-  documents load without it. `SET_SCHEMA_VERSION` is 81; newer files are refused.
+  documents load without it. `SET_SCHEMA_VERSION` is 82; newer files are refused.
   `normalizeSet` must be idempotent.
 - **Action-card copies share content and quantity.** Sparse `copyVisuals` can
   override main artwork, eligible standalone custom symbols, boost value, tuck

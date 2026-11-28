@@ -25,7 +25,7 @@
     CombatSymbol,
     TuckEffectOrientation
   } from '$lib/cards/types';
-  import { characterLabel, primaryCardName } from '$lib/characters/factory';
+  import { additionalSidekickOwner, characterLabel, primaryCardName } from '$lib/characters/factory';
   import { deckLabel } from '$lib/decks/factory';
   import type { DeckId } from '$lib/decks/types';
   import { asId } from '$lib/core/id';
@@ -125,10 +125,8 @@
   );
 
   /**
-   * "Who may play this card" pulls from the hero's own named identities: the
-   * primary one, then each additional character card, then the sidekick when
-   * enabled, then "Any," always last. `multiple` only chooses the sidekick's
-   * printed layout; a single tracked companion is still a playable identity.
+   * Each enabled sidekick can play cards, whether its sheet prints one tracked
+   * companion or a swarm. Keep "Any" last after the individual fighters.
    */
   const ownerOptions = $derived.by(() => {
     const options: { value: CardOwner; label: string }[] = [
@@ -139,6 +137,15 @@
     }
     if (owner?.sidekick.enabled) {
       options.push({ value: 'sidekick', label: owner.sidekick.name.trim() || 'Sidekick' });
+    }
+    for (const extra of owner?.additionalCards ?? []) {
+      if (extra.sidekick?.enabled) {
+        const cardName = extra.name.trim() || 'Character card';
+        options.push({
+          value: additionalSidekickOwner(extra.id),
+          label: extra.sidekick.name.trim() || `Sidekick (${cardName})`
+        });
+      }
     }
     options.push({ value: 'any', label: 'Any' });
     return options;

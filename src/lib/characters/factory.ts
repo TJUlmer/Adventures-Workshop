@@ -1,4 +1,5 @@
 import { solid } from '$lib/cards/style';
+import type { AdditionalSidekickOwner, CardOwner } from '$lib/cards/types';
 import { cloneArtwork, createArtwork } from '$lib/core/artwork';
 import { createId, now } from '$lib/core/id';
 import type {
@@ -27,6 +28,18 @@ export function createHeroSidekick(): HeroSidekick {
     health: 7,
     count: 3
   };
+}
+
+export function additionalSidekickOwner(id: HeroCharacterCardId): AdditionalSidekickOwner {
+  return `sidekick:${id}`;
+}
+
+export function sidekickForCardOwner(
+  character: Character,
+  owner: CardOwner
+): HeroSidekick | undefined {
+  if (owner === 'sidekick') return character.sidekick;
+  return character.additionalCards.find((card) => additionalSidekickOwner(card.id) === owner)?.sidekick;
 }
 
 export function createHeroQuote(): HeroQuote {
@@ -203,6 +216,7 @@ export function duplicateCharacter(character: Character): Character {
       ...card,
       id: createId<HeroCharacterCardId>('hchar'),
       abilities: card.abilities.map((ability) => ({ ...ability })),
+      ...(card.sidekick ? { sidekick: { ...card.sidekick } } : {}),
       quote: { ...card.quote },
       characterCard: cloneCharacterCard(card.characterCard)
     })),

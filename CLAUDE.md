@@ -2987,7 +2987,7 @@ number badge. Publication renderer 19 stores copy-qualified manifest keys with i
 face fingerprints. Structural asset extraction/hydration already covers nested
 copy artwork; no SQL migration is needed. See `CARD_VARIANTS_PLAN.md`.
 
-`SET_SCHEMA_VERSION` (currently 81) is checked on import; newer files are
+`SET_SCHEMA_VERSION` (currently 82) is checked on import; newer files are
 refused. There is no migration ladder — `sets/normalize.ts` repairs on load,
 filling absent fields from the factories. **Any new persisted field needs a
 branch there**, or existing documents load without it. Absent is meaningfully

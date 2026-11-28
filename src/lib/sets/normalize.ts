@@ -315,12 +315,9 @@ function headingAlign(value: unknown): HeadingAlign {
 }
 
 /**
- * `'hero'`/`'sidekick'`/`'any'`, or a `HeroCharacterCard`'s own id addressing
- * one of a hero's additional identities. Not cross-validated against
- * `additionalCards` here — this repo already tolerates a dangling foreign key
- * rather than checking one at load (`Figure.characterId`,
- * `InitiativeCard.characterId`); an id that no longer resolves to anything
- * just reads as `'hero'` would, at render time.
+ * `'hero'`/`'sidekick'`/`'any'`, or an additional character card id, optionally
+ * qualified with `sidekick:` to address its companion. Keep references to
+ * missing identities so the renderer can apply its usual fallback.
  */
 function cardOwner(value: unknown): CardOwner {
   if ((CARD_OWNERS as readonly unknown[]).includes(value)) return value as CardOwner;
@@ -369,6 +366,9 @@ function heroCharacterCard(value: unknown, fallbackDesign: CharacterCardDesign):
     health: nullableNum(raw['health'], defaults.health),
     move: num(raw['move'], defaults.move),
     abilities: Array.isArray(raw['abilities']) ? (raw['abilities'] as CharacterAbility[]) : [],
+    // Adding a default here would mark untouched character cards as edited
+    // against the fingerprints of existing forks.
+    ...(raw['sidekick'] === undefined ? {} : { sidekick: heroSidekick(raw['sidekick']) }),
     quote: heroQuote(raw['quote']),
     characterCard: characterCard(raw['characterCard'] ?? fallbackDesign)
   };

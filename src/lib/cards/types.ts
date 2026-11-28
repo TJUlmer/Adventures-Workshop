@@ -272,21 +272,14 @@ export function isDefenseCapableSymbol(symbol: CombatSymbol | null): boolean {
  * beside the copies count — see `ActionCardFace`. Meaningless, and ignored,
  * on a villain or minion card.
  *
- * `CARD_OWNERS` stays the fixed, always-offered set: `'hero'` is whichever
- * identity's fields live directly on `Character` (the primary one — unset by
- * this widening, unaffected by how many `additionalCards` exist), `'sidekick'`
- * is meaningful whenever `sidekick.enabled` (whether one tracked companion or
- * a swarm — see `HeroSidekick`), `'any'` always. A `HeroCharacterCardId` is
- * also a valid `CardOwner` — one of `character.additionalCards`, offered
- * dynamically by `ActionCardContent`'s picker rather than enumerated here,
- * the way a duo's second (and further) identity is addressed. Not
- * cross-validated against `additionalCards` at load — this repo already
- * tolerates a dangling foreign key rather than checking one
- * (`Figure.characterId`, `InitiativeCard.characterId`);
- * an id that no longer resolves to anything just reads as `'hero'` would.
+ * The built-in owners address the primary hero, its sidekick and any fighter.
+ * An additional card is addressed by id, and its sidekick by that same id
+ * qualified with `sidekick:`. A removed identity falls back to the primary
+ * ribbon, so a saved card can still render if its owner was removed.
  */
 export const CARD_OWNERS = ['hero', 'sidekick', 'any'] as const;
-export type CardOwner = (typeof CARD_OWNERS)[number] | HeroCharacterCardId;
+export type AdditionalSidekickOwner = `sidekick:${HeroCharacterCardId}`;
+export type CardOwner = (typeof CARD_OWNERS)[number] | HeroCharacterCardId | AdditionalSidekickOwner;
 
 /** Which exposed edge carries a tuck effect's reminder copy. */
 export const TUCK_EFFECT_ORIENTATIONS = ['bottom', 'right'] as const;

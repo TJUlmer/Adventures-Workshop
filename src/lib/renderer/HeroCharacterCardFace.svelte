@@ -41,7 +41,7 @@
    * reasons (the health dial's range, a figure's stat block), and this is the
    * first thing in the app that prints them.
    */
-  import { primaryCardName } from '$lib/characters/factory';
+  import { createHeroSidekick, primaryCardName } from '$lib/characters/factory';
   import type { AttackType, Character, HeroCharacterCard } from '$lib/characters/types';
   import { CHARACTER_BAND_NAMES } from '$lib/characters/types';
   import { fillCss } from '$lib/cards/style';
@@ -83,8 +83,7 @@
     /**
      * Which identity this sheet prints — the hero's own fields when absent,
      * or one of its `additionalCards` when a duo's second (or further) card
-     * is being drawn. `design`/`border`/`ink` stay on `character` regardless:
-     * chrome is shared across every sheet a hero prints, never per-identity.
+     * is being drawn. Each sheet uses its own design and lower block.
      */
     card?: HeroCharacterCard | null;
     customSymbols?: CustomSymbol[];
@@ -104,9 +103,9 @@
     }
   );
 
-  const sidekick = $derived(character.sidekick);
-  /** An additional card's own sheet never shows the swarm-sidekick band — only the primary sheet does. */
-  const showSidekick = $derived(card ? false : sidekick.enabled);
+  const noSidekick = createHeroSidekick();
+  const sidekick = $derived(card ? (card.sidekick ?? noSidekick) : character.sidekick);
+  const showSidekick = $derived(sidekick.enabled);
   const hasQuote = $derived(identity.quote.text.trim().length > 0);
 
   /**
