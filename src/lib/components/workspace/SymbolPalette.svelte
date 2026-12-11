@@ -226,7 +226,7 @@
     color: var(--text-primary);
   }
 
-  @media (any-pointer: coarse) {
+  @media (pointer: coarse) {
     .symbol {
       min-width: var(--touch-target);
       min-height: var(--touch-target);

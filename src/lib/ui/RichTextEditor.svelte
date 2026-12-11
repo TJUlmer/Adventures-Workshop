@@ -1042,7 +1042,7 @@
     margin-inline: 0.08em;
   }
 
-  @media (any-pointer: coarse) {
+  @media (pointer: coarse) {
     .tool,
     .swatch {
       min-width: var(--touch-target);

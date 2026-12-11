@@ -54,6 +54,7 @@
     BODY_PANEL,
     BODY_PANEL_MAX_HEIGHT,
     BONUS_ATTACK,
+    BONUS_ATTACK_TITLE_OFFSET,
     BOOST,
     BOOST_DISC_RADIUS,
     BOOST_EFFECT,
@@ -932,60 +933,53 @@
         <div class="bonus-attack-wash" style:opacity={BONUS_ATTACK.washOpacity}></div>
 
         <div
-          class="bonus-attack-banner"
-          aria-hidden="true"
-          style:width={pu(BONUS_ATTACK.banner.width)}
-          style:height={pu(BONUS_ATTACK.banner.height)}
-        >
-          {#if bonusCombatType === 'attack'}
-            <img class="bonus-attack-banner-art" src={TEMPLATE_ASSETS.bonusAttackBanner} alt="" />
-          {:else}
-            <div
-              class="mask"
-              style:mask-image={`url('${TEMPLATE_ASSETS.bonusAttackBanner}')`}
-              style:background={CARD_SYMBOL_COLORS[bonusCombatType]}
-            ></div>
-            <div
-              class="bonus-combat-glyph"
-              style:mask-image={`url('${CARD_SYMBOLS[bonusCombatType]}')`}
-              style:left={pu(BONUS_ATTACK.banner.glyphCenterX)}
-              style:top={pu(BONUS_ATTACK.banner.glyphCenterY)}
-              style:width={pu(BONUS_ATTACK.banner.glyphSize)}
-              style:height={pu(BONUS_ATTACK.banner.glyphSize)}
-            ></div>
-          {/if}
-        </div>
-        <span
-          class="bonus-attack-value"
-          data-card-edit-target={CARD_EDIT_MARKERS.bonusAttackValue}
-          style:left={pu(BONUS_ATTACK.banner.valueCenterX)}
-          style:top={pu(
-            digitMiddleToBoxTop(
-              BONUS_ATTACK.banner.valueCenterY,
-              BONUS_ATTACK.banner.valueSize
-            )
-          )}
-          style:font-size={pu(BONUS_ATTACK.banner.valueSize)}
-          style:color={theme.bannerInk}
-        >
-          {card.bonusAttackValue}
-        </span>
-
-        <div
           class="bonus-attack-copy"
-          style:margin-left={pu(BONUS_ATTACK.content.left)}
-          style:padding-top={pu(
-            capTopToBoxTop(
-              BONUS_ATTACK.content.top,
-              BONUS_ATTACK.title.size,
-              BONUS_ATTACK.title.lineHeight,
-              NAME_METRICS
-            )
-          )}
+          style:--bonus-title-column={pu(BONUS_ATTACK.content.left)}
           style:padding-right={pu(BONUS_ATTACK.content.right)}
           style:padding-bottom={pu(BONUS_ATTACK.content.bottom)}
           style:color={theme.bodyInk}
         >
+          <div
+            class="bonus-attack-badge"
+            style:width={pu(BONUS_ATTACK.banner.width)}
+            style:height={pu(BONUS_ATTACK.banner.height)}
+          >
+            <div class="bonus-attack-banner" aria-hidden="true">
+              {#if bonusCombatType === 'attack'}
+                <img class="bonus-attack-banner-art" src={TEMPLATE_ASSETS.bonusAttackBanner} alt="" />
+              {:else}
+                <div
+                  class="mask"
+                  style:mask-image={`url('${TEMPLATE_ASSETS.bonusAttackBanner}')`}
+                  style:background={CARD_SYMBOL_COLORS[bonusCombatType]}
+                ></div>
+                <div
+                  class="bonus-combat-glyph"
+                  style:mask-image={`url('${CARD_SYMBOLS[bonusCombatType]}')`}
+                  style:left={pu(BONUS_ATTACK.banner.glyphCenterX)}
+                  style:top={pu(BONUS_ATTACK.banner.glyphCenterY)}
+                  style:width={pu(BONUS_ATTACK.banner.glyphSize)}
+                  style:height={pu(BONUS_ATTACK.banner.glyphSize)}
+                ></div>
+              {/if}
+            </div>
+            <span
+              class="bonus-attack-value"
+              data-card-edit-target={CARD_EDIT_MARKERS.bonusAttackValue}
+              style:left={pu(BONUS_ATTACK.banner.valueCenterX)}
+              style:top={pu(
+                digitMiddleToBoxTop(
+                  BONUS_ATTACK.banner.valueCenterY,
+                  BONUS_ATTACK.banner.valueSize
+                )
+              )}
+              style:font-size={pu(BONUS_ATTACK.banner.valueSize)}
+              style:color={theme.bannerInk}
+            >
+              {card.bonusAttackValue}
+            </span>
+          </div>
+
           <div
             class="bonus-attack-title"
             data-card-edit-target={CARD_EDIT_MARKERS.bonusAttackTitle}
@@ -993,6 +987,7 @@
             style:line-height={BONUS_ATTACK.title.lineHeight}
             style:letter-spacing="{BONUS_ATTACK.title.tracking}em"
             style:scale="{BONUS_ATTACK.title.condense} 1"
+            style:translate="0 {pu(BONUS_ATTACK_TITLE_OFFSET)}"
             style:max-height={pu(
               BONUS_ATTACK.title.size *
                 BONUS_ATTACK.title.lineHeight *
@@ -1020,10 +1015,7 @@
               class="bonus-attack-ability"
               data-card-edit-target={CARD_EDIT_MARKERS.bonusAttackAbility}
               style:margin-top={pu(BONUS_ATTACK.rule.gapBelow)}
-              style:margin-left={pu(primaryAbilityLeft - BONUS_ATTACK.content.left)}
-              style:width={pu(
-                INTERIOR.width - primaryAbilityLeft - BONUS_ATTACK.content.right
-              )}
+              style:margin-left={pu(primaryAbilityLeft)}
               style:font-size={pu(bonusAttackAbilitySize)}
               style:line-height={ABILITY.lineHeight}
               style:letter-spacing="{ABILITY.tracking}em"
@@ -1694,11 +1686,13 @@
     pointer-events: none;
   }
 
+  .bonus-attack-badge {
+    position: relative;
+  }
+
   .bonus-attack-banner {
     position: absolute;
-    z-index: 1;
-    top: 0;
-    left: 0;
+    inset: 0;
     pointer-events: none;
   }
 
@@ -1727,8 +1721,9 @@
   .bonus-attack-copy {
     position: relative;
     z-index: 2;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: var(--bonus-title-column) minmax(0, 1fr);
+    align-items: center;
     min-width: 0;
   }
 
@@ -1769,11 +1764,11 @@
   }
 
   .bonus-attack-title-rule {
-    flex: none;
-    width: 100%;
+    grid-column: 2;
   }
 
   .bonus-attack-ability {
+    grid-column: 1 / -1;
     font-family: var(--card-font-text);
     font-weight: var(--card-font-text-weight);
     text-wrap: pretty;

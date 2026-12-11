@@ -760,7 +760,6 @@ export const BONUS_ATTACK = {
   content: {
     left: 316,
     right: INTERIOR_RADIUS,
-    top: 26,
     /** Keeps bonus copy clear of the copies count, as the primary ability does. */
     bottom: ABILITY.bottomInset
   },
@@ -777,6 +776,15 @@ export const BONUS_ATTACK = {
     gapBelow: 18
   }
 } as const;
+
+/** Centre the title's cap ink beside the banner, correcting its line box centre. */
+export const BONUS_ATTACK_TITLE_OFFSET =
+  capTopToBoxTop(
+    -(BONUS_ATTACK.title.size * NAME_METRICS.cap) / 2,
+    BONUS_ATTACK.title.size,
+    BONUS_ATTACK.title.lineHeight,
+    NAME_METRICS
+  ) + (BONUS_ATTACK.title.size * BONUS_ATTACK.title.lineHeight) / 2;
 
 /**
  * Reminder copy kept visible on the exposed edge of a tucked action card.
