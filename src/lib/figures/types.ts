@@ -75,7 +75,7 @@ export interface TokenBuild {
    */
   lengthMm: number;
   thicknessMm: number;
-  /** The edge of the piece, where the artwork does not reach. */
+  /** Token rim colour, also used on the faces of a dial without artwork. */
   rimColor: string;
   /**
    * The reference image is two faces side by side — front on the left, back on
@@ -142,8 +142,8 @@ export function tokenSpecOf(token: TokenBuild): TokenSpec {
  * switched off — that no generated prism speaks for.
  *
  * A dial has a fixed, supplied component mesh and therefore does not come
- * through this generated-prism path. Its `token.twoSided` field is still used
- * by the dial atlas compositor, but it does not alter the mesh.
+ * through this generated-prism path. The dial atlas compositor reads
+ * `token.twoSided` and `token.rimColor` for its surface treatment.
  */
 export function generatedTokenSpec(figure: Figure): TokenSpec | null {
   if (figure.kind === 'dial') return null;

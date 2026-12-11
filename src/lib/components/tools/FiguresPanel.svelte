@@ -30,7 +30,7 @@
     generatedTokenSpec,
     TOKEN_RIM_COLOR
   } from '$lib/figures/types';
-  import { HEALTH_DIAL_MODEL_SIZE_MM } from '$lib/figures/health-dial';
+  import { HEALTH_DIAL_MODEL_SIZE_MM, HEALTH_DIAL_RIM } from '$lib/figures/health-dial';
   import type { SkinTemplate } from '$lib/figures/skin-templates';
   import {
     HEALTH_DIAL_SKIN_TWO_SIDED,
@@ -539,10 +539,6 @@
       if (!key || dialPreviewKeys[figure.id] === key) continue;
 
       dialPreviewKeys[figure.id] = key;
-      const previous = dialPreviews[figure.id];
-      if (previous) releaseFigurePreview(previous);
-      delete dialPreviews[figure.id];
-
       const run = (dialPreviewRuns[figure.id] ?? 0) + 1;
       dialPreviewRuns[figure.id] = run;
       void loadFigurePreview(figure)
@@ -556,7 +552,10 @@
             releaseFigurePreview(loadedPreview);
             return;
           }
+          // Keep the viewer mounted while the next colour choice is being painted.
+          const previous = dialPreviews[figure.id] ?? null;
           dialPreviews[figure.id] = loadedPreview;
+          releaseFigurePreview(previous);
         })
         .catch((cause: unknown) => {
           if (!dialPreviewDestroyed && dialPreviewRuns[figure.id] === run) {
@@ -1409,7 +1408,6 @@
                   <p class="hint">
                     The dial and its controls are built in — it counts from
                     0 to {figure.dialRange.max} and starts full.
-                    Your image is applied to both faces on export.
                   </p>
                 </div>
 
@@ -1434,6 +1432,23 @@
 
                 <div class="note-block">
                   <span class="block-title">Face art</span>
+
+                  <div class="field" role="group" aria-label="Dial face colour">
+                    <span class="field-label">Face colour</span>
+                    <ColorInput
+                      value={figure.token.rimColor === HEALTH_DIAL_RIM
+                        ? undefined
+                        : figure.token.rimColor}
+                      inherited={HEALTH_DIAL_RIM}
+                      origin="the stock dial"
+                      onchange={(color) =>
+                        workshop.editFigure(
+                          figure.id,
+                          (f) => (f.token.rimColor = color ?? HEALTH_DIAL_RIM)
+                        )}
+                    />
+                    <p class="hint">Fills both faces when no artwork is attached.</p>
+                  </div>
 
                   <Switch
                     label="Two-sided art"

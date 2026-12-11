@@ -326,8 +326,9 @@ is loaded for every browser preview and copied by content hash into a TTS bundle
 It always has both faces, so `Figure.token.twoSided` changes only how artwork is
 composed. Its texture is a 1:2 portrait atlas: front disc above, back disc below,
 and the counter/reset UV islands across the centre seam. `buildHealthDialArt`
-accepts the new full atlas, repeats one ordinary image on both faces, and keeps
-the previous horizontal front|back input compatible. `tools/health-dial-skin.py`
+accepts the full atlas, repeats one ordinary image on both faces, and accepts
+horizontal front|back input. For a dial without artwork, the Face colour
+picker uses `Figure.token.rimColor` to fill both discs over the stock dark atlas. `tools/health-dial-skin.py`
 derives the layered 1024×2048 PSD guides from the OBJ's actual UV triangles.
 
 The **saved object remains a file**, because a TTS component is more than a

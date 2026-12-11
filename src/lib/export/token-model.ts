@@ -263,6 +263,17 @@ interface SourceRect {
   height: number;
 }
 
+function dialFacePath(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): void {
+  context.beginPath();
+  context.ellipse(x + width / 2, y + height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
+}
+
 function drawDialFace(
   context: CanvasRenderingContext2D,
   image: HTMLImageElement,
@@ -282,16 +293,7 @@ function drawDialFace(
   const height = source.height * scale;
 
   context.save();
-  context.beginPath();
-  context.ellipse(
-    x + targetWidth / 2,
-    y + targetHeight / 2,
-    targetWidth / 2,
-    targetHeight / 2,
-    0,
-    0,
-    Math.PI * 2
-  );
+  dialFacePath(context, x, y, targetWidth, targetHeight);
   context.clip();
   context.drawImage(
     image,
@@ -326,7 +328,23 @@ export async function buildHealthDialArt(figure: Figure, size = 1024): Promise<B
   context.fillRect(0, 0, canvas.width, canvas.height);
 
   const source = figure.reference.source;
-  if (!source) return encodePng(canvas);
+  if (!source) {
+    if (figure.token.rimColor !== HEALTH_DIAL_RIM) {
+      context.fillStyle = figure.token.rimColor;
+      // Keep the counter and reset islands dark even when the disc uses a light colour.
+      for (const face of [DIAL_FRONT, DIAL_BACK]) {
+        dialFacePath(
+          context,
+          face.x * canvas.width,
+          face.y * canvas.height,
+          face.width * canvas.width,
+          face.height * canvas.height
+        );
+        context.fill();
+      }
+    }
+    return encodePng(canvas);
+  }
   const image = await loadImage(source);
   const aspect = image.width / image.height;
 

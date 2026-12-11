@@ -403,8 +403,7 @@ async function dialObjects(
 
   const meshUrl = await dialMeshUrl(figure.token.twoSided, urlFor, files, taken);
 
-  /* Always emit an atlas. With no attached art it is a neutral skin, which is
-     still a usable counter and never falls back to a stale texture in TTS. */
+  /* Always emit an atlas so a dial with solid faces still gets its own diffuse URL. */
   const texturePath = await writeAsset(
     files, taken, `models/${slugify(name, 'dial')}`, 'png', await buildTokenArt(figure, 512)
   );

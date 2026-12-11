@@ -32,6 +32,7 @@ export function figurePreviewKey(figure: Figure): string | null {
       'dial',
       HEALTH_DIAL_MODEL_URL,
       figure.reference.source ?? '',
+      figure.reference.source ? '' : figure.token.rimColor,
       figure.token.twoSided,
       figure.reference.transform.scale,
       figure.dialRange.max
