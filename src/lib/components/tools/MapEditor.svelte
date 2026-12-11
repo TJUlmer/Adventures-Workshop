@@ -247,6 +247,14 @@
     resetView();
   }
 
+  function setMapEnabled(enabled: boolean): void {
+    workshop.editMap((entry) => (entry.enabled = enabled));
+    if (!enabled) {
+      resetMapSelections();
+      resetView();
+    }
+  }
+
   function addMap(): void {
     const mapId = workshop.addMap();
     workshop.selectMapForEditing(mapId);
@@ -1849,6 +1857,9 @@
       the same component the overview and any future print will draw.
     -->
     <div class="head-actions">
+      <div class="map-enable">
+        <Switch checked={map.enabled} label="This adventure has a map" onchange={setMapEnabled} />
+      </div>
       <Button size="sm" disabled={!map.enabled || exporting} onclick={exportMap}>
         <Icon name="download" size={13} />
         {exporting ? 'Rendering…' : 'Export PNG'}
@@ -1894,13 +1905,6 @@
 
   {#if exportError}<p class="error" role="alert">{exportError}</p>{/if}
 
-  <!--
-    Off reads as a feature waiting to be started rather than an empty page —
-    the same treatment the Components page already gives its own empty state.
-    The switch below is kept for turning the map back *off*, which is why it
-    only appears once there is a map to turn off; the call to action is the
-    way in. See ThreatTracker, which has the identical arrangement.
-  -->
   {#if !map.enabled}
     <EmptyState
       icon="grid"
@@ -1908,7 +1912,7 @@
       description="The board the adventure is played on — spaces, the paths between them, and the artwork under it all. Nothing is lost while it is off, and it stays out of exports."
     >
       {#snippet actions()}
-        <Button variant="primary" onclick={() => workshop.editMap((m) => (m.enabled = true))}>
+        <Button variant="primary" onclick={() => setMapEnabled(true)}>
           <Icon name="plus" size={13} />
           Add a map
         </Button>
@@ -2231,21 +2235,6 @@
 
         {#snippet boardPanel()}
           <div class="block board-block">
-            <div class="board-wide">
-              <Switch
-                checked={map.enabled}
-                disabled={artworkView}
-                label="This adventure has a map"
-                hint="Off by default — not every set needs one"
-                onchange={(value) => {
-                  workshop.editMap((m) => (m.enabled = value));
-                  if (!value) {
-                    resetMapSelections();
-                    resetView();
-                  }
-                }}
-              />
-            </div>
             <h2 class="panel-title">Board</h2>
 
             <div class="zones">
@@ -3614,6 +3603,10 @@
   }
 
   .page-toolbar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 9;
+    background: var(--surface-canvas);
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-4);
@@ -3636,7 +3629,7 @@
 
   .head {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-4);
     margin-bottom: var(--space-5);
@@ -3890,6 +3883,10 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  .map-enable {
+    min-width: 0;
   }
 
   .map-stack {
@@ -5028,9 +5025,10 @@
       gap: var(--space-2);
     }
 
+    .page-toolbar { grid-template-columns: minmax(0, 1fr); }
     .page-toolbar .head { flex-direction: row; }
     .page-toolbar .titles { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .page-toolbar .head-actions { width: auto; }
+    .page-toolbar .head-actions { width: 100%; justify-content: space-between; }
     .page-toolbar .head-actions :global(button) { flex: none; }
     .page-toolbar .map-switcher { flex-direction: row; min-width: 0; }
     .page-toolbar .map-tabs { min-width: 0; }
