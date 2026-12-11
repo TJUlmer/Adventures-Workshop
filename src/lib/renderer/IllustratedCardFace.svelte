@@ -65,8 +65,8 @@
     margin: 0 0 .45em;
     padding-bottom: .38em;
     border-bottom: calc(var(--card-short) * .005) solid var(--rule);
-    font-family: var(--card-font-title);
-    font-weight: var(--card-font-title-weight);
+    font-family: var(--card-font-name);
+    font-weight: var(--card-font-name-weight);
     font-size: calc(var(--card-short) * .064);
     line-height: 1.02;
     text-transform: uppercase;

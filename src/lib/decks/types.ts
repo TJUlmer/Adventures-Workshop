@@ -28,6 +28,7 @@ export type ActionDeckTemplate = (typeof ACTION_DECK_TEMPLATES)[number]['value']
 
 export interface ActionDeckLayout {
   template?: ActionDeckTemplate;
+  /** Remember the orientation for Illustrated Text when switching templates. */
   orientation?: 'portrait' | 'landscape';
   size?: 'standard' | 'mini';
 }

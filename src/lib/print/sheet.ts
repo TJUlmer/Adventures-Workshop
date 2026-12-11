@@ -13,6 +13,7 @@
  */
 import type { ActionDeckLayout, CardbackSubject } from '$lib/decks/types';
 import { cardLabel } from '$lib/cards/factory';
+import { resolveActionLayout } from '$lib/cards/presentation';
 import { cardAppearanceCopies, physicalCopies } from '$lib/cards/copy-visuals';
 import type { CardTheme } from '$lib/cards/style';
 import type { Card } from '$lib/cards/types';
@@ -128,8 +129,9 @@ type SizeName = keyof typeof SIZES;
 
 function sizeFor(card: Card, layout?: ActionDeckLayout): SizeName {
   if (card.type === 'action' && layout) {
-    if (layout.size === 'mini') return layout.orientation === 'landscape' ? 'event' : 'initiative';
-    if (layout.orientation === 'landscape') return 'rulesLandscape';
+    const { size, orientation } = resolveActionLayout(layout);
+    if (size === 'mini') return orientation === 'landscape' ? 'event' : 'initiative';
+    if (orientation === 'landscape') return 'rulesLandscape';
   }
   if (card.type === 'rules' && card.landscape) return 'rulesLandscape';
   if (card.type === 'initiative') return 'initiative';

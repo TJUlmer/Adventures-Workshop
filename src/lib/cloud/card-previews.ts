@@ -146,6 +146,8 @@ function renderFingerprint(
       statCardEntry: dependencyFingerprint(renderJob.stage.statCardEntry, cache),
       theme: dependencyFingerprint(renderJob.stage.theme, cache),
       ...(renderJob.stage.actionLayout ? { actionLayout: renderJob.stage.actionLayout } : {}),
+      // Layout data alone cannot invalidate an earlier preview with the old title font.
+      ...(renderJob.stage.actionLayout?.template === 'illustrated' ? { illustratedFaceVersion: 2 } : {}),
       side: renderJob.stage.side,
       initiativeSubject: renderJob.stage.initiativeSubject,
       customSymbols: dependencyFingerprint(renderJob.stage.customSymbols, cache)

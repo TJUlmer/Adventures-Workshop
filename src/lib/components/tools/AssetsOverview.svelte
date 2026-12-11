@@ -37,6 +37,7 @@
   import type { CardPreviewManifest } from '$lib/cloud/card-previews';
   import { renderMeshSnapshot } from '$lib/models/snapshot';
   import { CardRenderer, MapBoard, ThreatBoard } from '$lib/renderer';
+  import { formatForCard } from '$lib/cards/presentation';
   import { actionLayoutForCard, initiativeSubjectForCard, resolveStyleForCard, cardbackForDeck, findDeck, includedMaps, resolveDeckCardback } from '$lib/sets/queries';
   import type { AdventureSet } from '$lib/sets/types';
   import { threatTotal } from '$lib/threat/types';
@@ -818,6 +819,8 @@
         {#each group.cards as card (card.id)}
           {@const sides = card.type === 'event' ? EVENT_SIDES : FRONT_ONLY}
           {@const copies = copiesShown(card)}
+          {@const actionLayout = actionLayoutForCard(set, card)}
+          {@const format = formatForCard(card, actionLayout)}
           {@const appearances = cardAppearanceCopies(card).length}
           {#each Array.from({ length: copies }, (_, index) => index) as copy (copy)}
           {#each sides as side (side)}
@@ -849,9 +852,9 @@
                 {:else if publishedPngsOnly}
                   {@render unavailablePublishedCard(
                     `${cardLabel(card)}${side === 'back' ? ' reverse' : ''}`,
-                    card.type === 'event' || (card.type === 'rules' && card.landscape) || actionLayoutForCard(set, card)?.orientation === 'landscape'
+                    format.mm.width > format.mm.height
                       ? 'landscape'
-                      : card.type === 'initiative' || actionLayoutForCard(set, card)?.size === 'mini'
+                      : card.type === 'initiative' || actionLayout?.size === 'mini'
                         ? 'miniature'
                         : 'portrait'
                   )}
@@ -863,7 +866,7 @@
                       cardback={reverse}
                       character={group.owner}
                       theme={resolveStyleForCard(set, card)}
-                      actionLayout={actionLayoutForCard(set, card)}
+                      {actionLayout}
                       customSymbols={set.customSymbols}
                       initiativeSubject={initiativeSubjectForCard(set, card)}
                       {side}

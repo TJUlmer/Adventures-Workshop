@@ -28,7 +28,10 @@
     { value: 'defaults', label: 'Card defaults' }
   ];
   $effect(() => { void deck?.id; deckEditorView.tab = 'details'; });
-  const orientations = [{ value: 'portrait', label: 'Portrait' }, { value: 'landscape', label: 'Landscape' }] as const;
+  const orientations = $derived([
+    { value: 'portrait', label: 'Portrait' },
+    { value: 'landscape', label: 'Landscape', disabled: layout?.template !== 'illustrated' }
+  ] as const);
   const sizes = [{ value: 'standard', label: '63 × 88 mm' }, { value: 'mini', label: '44 × 67 mm' }] as const;
 
   function updateLayout(patch: ActionDeckLayout): void {

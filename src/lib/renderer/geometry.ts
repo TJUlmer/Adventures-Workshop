@@ -30,8 +30,7 @@ export interface CardFormat {
   readonly label: string;
 }
 
-/** Layout proportions for the new side-by-side faces. */
-export const LANDSCAPE_ACTION_ART_SHARE = 0.44;
+/** Layout proportions for the Illustrated Text face. */
 export const ILLUSTRATED_TEXT = { artShare: 0.34, inset: 0.033, divider: 0.011 } as const;
 
 export const CARD_FORMATS = {

@@ -82,7 +82,6 @@
     inPanel,
     INTERIOR,
     INTERIOR_RADIUS,
-    LANDSCAPE_ACTION_ART_SHARE,
     NAME,
     NAME_METRICS,
     NAME_TOP,
@@ -113,12 +112,9 @@
     theme: CardTheme;
     customSymbols?: CustomSymbol[];
     isHero: boolean;
-    landscape: boolean;
   }
 
-  let { card, character, theme, customSymbols = [], isHero, landscape }: Props = $props();
-  const landscapeRibbonWidth = 1 - LANDSCAPE_ACTION_ART_SHARE;
-  const ribbonOffset = $derived(landscape ? HERO_RIBBON.x * (1 / landscapeRibbonWidth - 1) : 0);
+  let { card, character, theme, customSymbols = [], isHero }: Props = $props();
 
   /**
    * How many lines a card title may wrap to before it is clipped.
@@ -488,16 +484,9 @@
   style:border-radius={pu(INTERIOR_RADIUS)}
   style:z-index={layerZ('main-artwork')}
 >
-  <div class="art" data-artwork-surface="action-main" style:height={landscape ? '100%' : pu(artWindowHeight)}
-    style:width={landscape ? `${LANDSCAPE_ACTION_ART_SHARE * 100}%` : undefined}>
+  <div class="art" data-artwork-surface="action-main" style:height={pu(artWindowHeight)}>
     <CardArt artwork={card.artwork} background={fillCss(theme.artBackground)} useCrop={false} />
   </div>
-  {#if landscape && card.showRibbonSymbol}
-    <div class="landscape-ribbon-foot" style:background={fillCss(theme.ribbonFoot)}
-      style:border-color={theme.divider}>
-      {#if ribbonSymbolSrc}<img src={ribbonSymbolSrc} alt="" style:height={pu(theme.ribbonSymbolSize * landscapeRibbonWidth)} />{/if}
-    </div>
-  {/if}
 </div>
 
 {#each card.artworkLayers as layer (layer.id)}
@@ -507,17 +496,15 @@
 <!-- Bottom-anchored content rises over the illustration without resizing it. -->
 <div
   class="interior content-interior"
-  class:landscape
   class:split-symbol-plane={hasRibbonNameSymbol}
-  style:left={px(INTERIOR.x + (landscape ? INTERIOR.width * LANDSCAPE_ACTION_ART_SHARE : 0))}
+  style:left={px(INTERIOR.x)}
   style:top={py(INTERIOR.y)}
-  style:width={px(INTERIOR.width * (landscape ? landscapeRibbonWidth : 1))}
+  style:width={px(INTERIOR.width)}
   style:height={py(INTERIOR.height)}
   style:border-radius={pu(INTERIOR_RADIUS)}
   style:z-index={layerZ('card-content')}
   style:--content-z={layerZ('card-content')}
   style:--ribbon-foot-z={ribbonSymbolZ - 1}
-  style:background={landscape ? fillCss(theme.body) : undefined}
 >
   {#if card.showCornerBadge}
     <!-- The frame is painted later and trims the outer corner, making this read
@@ -572,7 +559,7 @@
     because a ribbon's stroke sits flush with its outer edge on both layouts:
     380..399 of the hero's 147..399, and 345..362 of the villain's 132..362.
   -->
-  {#if card.showRibbonSymbol && !landscape}
+  {#if card.showRibbonSymbol}
     <div
       class="ribbon-foot"
       style:left={pu(footLeft)}
@@ -1112,20 +1099,19 @@
      values and abilities instead of inventing a separate fixed layer. -->
 <div
   class="quantity"
-  style:bottom={landscape ? `calc(8% + ${pu(hasBottomTuckEffect ? TUCK_EFFECT.thickness * landscapeRibbonWidth : 0)})` : undefined}
   style:right={px(
     BLEED.width -
       (isHero ? OWNER_LINE.right : QUANTITY.right) +
       (hasRightTuckEffect ? TUCK_EFFECT.thickness : 0)
   )}
-  style:top={landscape ? undefined : py(
+  style:top={py(
     capTopToBoxTop(
         (isHero ? OWNER_LINE.capTop : QUANTITY.capTop) -
           (hasBottomTuckEffect ? TUCK_EFFECT.thickness : 0),
       QUANTITY.size
     )
   )}
-  style:font-size={landscape ? 'calc(var(--card-short) * .030)' : pu(QUANTITY.size)}
+  style:font-size={pu(QUANTITY.size)}
   style:color={theme.bodyInk}
   style:z-index={layerZ('card-content')}
 >
@@ -1150,10 +1136,8 @@
 {#snippet nameRibbon(symbolPlane: boolean)}
 <div
   class="ribbon-layer"
-  class:landscape
   class:symbol-plane={symbolPlane}
   class:text-plane={!symbolPlane && hasRibbonNameSymbol}
-  style:width={landscape ? `${landscapeRibbonWidth * 100}%` : undefined}
   aria-hidden={symbolPlane ? true : undefined}
   style:z-index={symbolPlane ? ribbonSymbolZ : layerZ('name-ribbon')}
 >
@@ -1184,7 +1168,7 @@
     style:--symbol-run-size="100% calc(100% - {pu(HERO_RIBBON.pointHeight)})"
     style:--symbol-head-size="{pu(BLEED.width)} {pu(BLEED.height)}"
     style:--symbol-head-position="left {pu(-HERO_RIBBON.x)} bottom {pu(-HERO_POINT_BELOW)}"
-    style:left={px(landscape ? HERO_RIBBON.x / landscapeRibbonWidth : HERO_RIBBON.x)}
+    style:left={px(HERO_RIBBON.x)}
     style:width={px(HERO_RIBBON.width)}
     style:top={py(HERO_RIBBON.top)}
   >
@@ -1288,7 +1272,7 @@
     class="hero-symbol"
     src={CARD_SYMBOLS[heroSymbol]}
     alt={heroSymbol}
-    style:left={pu(ribbonOffset + symbolCenterX - symbolWidth / 2)}
+    style:left={pu(symbolCenterX - symbolWidth / 2)}
     style:top={pu(symbolTop)}
     style:width={pu(symbolWidth)}
   />
@@ -1297,7 +1281,7 @@
     <span
       class="hero-symbol-value"
       data-card-edit-target={symbolPlane ? undefined : CARD_EDIT_MARKERS.symbolValue}
-      style:left={pu(ribbonOffset + HERO_RIBBON.centerX)}
+      style:left={pu(HERO_RIBBON.centerX)}
       style:top={pu(digitTopToBoxTop(HERO_RIBBON_VALUE.top, HERO_RIBBON_VALUE.size))}
       style:font-size={pu(HERO_RIBBON_VALUE.size)}
       style:color={theme.bannerInk}
@@ -1320,7 +1304,7 @@
   -->
   <div
     class="banner villain-banner"
-    style:left={px(landscape ? INTERIOR.x / landscapeRibbonWidth : BANNER.x)}
+    style:left={px(BANNER.x)}
     style:width={px(BANNER.width)}
     style:--symbol-run-size="100% calc(100% - {pu(BANNER_HEAD.height)})"
     style:--symbol-head-size="{pu(BLEED.width)} {pu(BLEED.height)}"
@@ -1620,22 +1604,6 @@
     width: 100%;
     overflow: hidden;
   }
-
-  /* Give the combat copy its own width reference on a sideways card so
-     the original badges and special effects stay in proportion to its pane. */
-  .content-interior.landscape { container-type: inline-size; border-start-start-radius: 0 !important; border-end-start-radius: 0 !important; }
-  .content-interior.landscape .stack { top: 0; bottom: auto; padding-top: 12cqw; }
-  .landscape-ribbon-foot {
-    position: absolute;
-    inset: auto auto 0 0;
-    display: grid;
-    place-items: center;
-    min-width: 7cqw;
-    padding: .8cqw;
-    border: .3cqw solid;
-  }
-  .landscape-ribbon-foot img { width: auto; object-fit: contain; }
-  .ribbon-layer.landscape { container-type: inline-size; }
 
   /*
    * Divider and panel, anchored to the bottom of the interior and sized by

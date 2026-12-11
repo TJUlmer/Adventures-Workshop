@@ -406,8 +406,7 @@
           {#if layout.template === 'illustrated'}
             <IllustratedCardFace {card} theme={look} {customSymbols} ownerName={character?.name ?? ''} />
           {:else}
-            <ActionCardFace {card} {character} theme={look} {customSymbols}
-              isHero={layout.template === 'hero'} landscape={layout.orientation === 'landscape'} />
+            <ActionCardFace {card} {character} theme={look} {customSymbols} isHero={layout.template === 'hero'} />
           {/if}
         {:else if card.type === 'initiative'}
           <InitiativeCardFace {card} theme={look} subjectFallback={initiativeSubject} {customSymbols} />
