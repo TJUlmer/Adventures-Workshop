@@ -16,11 +16,12 @@
   import type { DeckId } from '$lib/decks/types';
   import type { ExportSelection } from '$lib/sets/export-selection';
   import { defaultExportSelection } from '$lib/sets/export-selection';
-  import { findCharacter, outline } from '$lib/sets/queries';
+  import { findCharacter, includedMaps, outline } from '$lib/sets/queries';
   import type { AdventureSet, DeckEntry } from '$lib/sets/types';
   import { figureLabel } from '$lib/figures/types';
   import type { FigureId } from '$lib/figures/types';
   import type { RulebookId } from '$lib/sets/rulebooks';
+
   import { Button, Switch } from '$lib/ui';
 
   interface Props {
@@ -43,6 +44,7 @@
     if (!open && dialog.open) dialog.close();
   });
 
+  const mapCount = $derived(includedMaps(set).length);
   const groups = $derived(outline(set));
   const characterGroups = $derived(
     [...groups.heroes, ...groups.villains, ...groups.minions, ...groups.others].filter(
@@ -146,7 +148,7 @@
         </section>
       {/if}
 
-      {#if set.threat.enabled || set.maps.some((map) => map.enabled)}
+      {#if set.threat.enabled || mapCount > 0}
         <section class="group">
           <h3 class="group-title">Board</h3>
           {#if set.threat.enabled}
@@ -156,9 +158,9 @@
               onchange={(checked) => onchange({ ...selection, includeThreat: checked })}
             />
           {/if}
-          {#if set.maps.some((map) => map.enabled)}
+          {#if mapCount > 0}
             <Switch
-              label={set.maps.filter((map) => map.enabled).length === 1 ? 'Map' : 'Maps'}
+              label={mapCount === 1 ? 'Map' : 'Maps'}
               checked={selection.includeMap}
               onchange={(checked) => onchange({ ...selection, includeMap: checked })}
             />

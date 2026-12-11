@@ -25,6 +25,7 @@
   import { SET_KIND_META } from '$lib/sets/types';
   import type { AdventureSet } from '$lib/sets/types';
   import { setLabel } from '$lib/sets/factory';
+  import { includedMaps } from '$lib/sets/queries';
   import { threatTotal } from '$lib/threat/types';
   import { navigation } from '$lib/state/navigation.svelte';
   import { workshop } from '$lib/state/workshop.svelte';
@@ -284,7 +285,7 @@
           <!-- Beside the threat track, because on the table they are one board. -->
           <button type="button" class="tile" onclick={() => navigation.go('map')}>
             <span class="tile-count numeric">
-              {set.maps.filter((map) => map.enabled).length || '—'}
+              {includedMaps(set).length || '—'}
             </span>
             <span class="tile-label">Maps</span>
           </button>

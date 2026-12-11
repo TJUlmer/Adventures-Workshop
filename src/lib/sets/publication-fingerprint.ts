@@ -11,7 +11,7 @@
  * every refresh change itself forever.
  */
 import { hashEntity } from './fingerprint';
-import { computeScopedSet, parseScopeKey, scopeKeyOf, scopeOptionsFor } from './scope';
+import { computePublishedSet, parseScopeKey, scopeKeyOf, scopeOptionsFor } from './scope';
 import type { PublishScope } from './scope';
 import type { AdventureSet, PublicationSync } from './types';
 
@@ -19,9 +19,8 @@ function sourceForFingerprint(set: AdventureSet, scope: PublishScope): unknown {
   const { author, description, createdAt } = set.meta;
   const source = { ...set, meta: { author, description, createdAt } };
   if (scope.kind === 'hero') {
-    /* `heroSlice` creates fresh disabled map/threat placeholders on every
-       call. They are fixed output, not authored source, and a generated map
-       id must not make an untouched hero look newly edited every autosave. */
+    /* The hero scope creates a disabled threat placeholder. It has no
+       authored content to compare. */
     return {
       ...source,
       threat: null,
@@ -41,7 +40,7 @@ function sourceForFingerprint(set: AdventureSet, scope: PublishScope): unknown {
 
 /** The current source fingerprint for one exact publication scope. */
 export function publicationFingerprint(set: AdventureSet, scope: PublishScope): string {
-  return hashEntity(sourceForFingerprint(computeScopedSet(set, scope), scope));
+  return hashEntity(sourceForFingerprint(computePublishedSet(set, scope), scope));
 }
 
 /** Every scope the current draft can publish, keyed exactly as the publish picker is. */

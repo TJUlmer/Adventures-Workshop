@@ -128,6 +128,7 @@ import {
   findCharacter,
   findDeck,
   initiativeDecks as getInitiativeDecks,
+  mapsAreEnabled,
   outline as buildOutline,
   resolveStyleForCard,
   resolveDeckCardback,
@@ -1025,6 +1026,28 @@ export class WorkshopStore {
     this.mapEditingId = map.id;
     mutate(map);
     this.touch();
+  }
+
+  setMapsEnabled(enabled: boolean): void {
+    const set = this.adventure;
+    if (set.mapsEnabled === enabled) return;
+    if (this.#mapEditActive) this.commitMapEdit();
+    const first = set.maps[0];
+    if (enabled && set.mapsEnabled === undefined && set.maps.length === 1 && first) {
+      // A new set already has a blank first board to start from.
+      first.enabled = true;
+    }
+    set.mapsEnabled = enabled;
+    this.touch();
+  }
+
+  setMapIncluded(included: boolean): void {
+    const enabled = mapsAreEnabled(this.adventure);
+    this.editMap((map) => {
+      // Excluding the last board from publishing should leave it open for editing.
+      this.adventure.mapsEnabled ??= enabled;
+      map.enabled = included;
+    });
   }
 
   /** Add a blank, enabled board and make the whole operation undoable. */

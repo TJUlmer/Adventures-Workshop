@@ -448,6 +448,7 @@ export function createMapEnvironmentPiece(
 
 export interface AdventureMap {
   readonly id: AdventureMapId;
+  /** Include this board in publishing and exports when the set's maps are on. */
   enabled: boolean;
   name: string;
   /** Whether spaces, paths and their attached gameplay markers are printed. */

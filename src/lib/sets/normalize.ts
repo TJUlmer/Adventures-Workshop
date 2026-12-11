@@ -1382,5 +1382,7 @@ export function normalizeSet(value: AdventureSet): AdventureSet {
      to IndexedDB and make a hand-edited file's winner depend on its schema
      number. The array is the only persisted source after this boundary. */
   delete normalized.map;
+  // Leave legacy sets implicit so their existing board choices and fork hashes survive.
+  if (typeof raw['mapsEnabled'] !== 'boolean') delete normalized.mapsEnabled;
   return normalized;
 }

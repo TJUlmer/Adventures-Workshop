@@ -37,7 +37,7 @@ import type { Deck } from '$lib/decks/types';
 import { figureLabel } from '$lib/figures/types';
 import type { Figure } from '$lib/figures/types';
 import type { Rulebook } from './rulebooks';
-import { hashEntity, SET_KEYS } from './fingerprint';
+import { hashEntity, mapContributionValue, SET_KEYS } from './fingerprint';
 import type { AdventureSet } from './types';
 
 /** Which collection an entry belongs to, so applying it knows where to look. */
@@ -111,7 +111,7 @@ export function readEntity(set: AdventureSet, key: string): unknown {
     case SET_KEYS.threat:
       return set.threat;
     case SET_KEYS.map:
-      return set.maps;
+      return mapContributionValue(set);
     case SET_KEYS.boxArt:
       return set.boxArt;
     case SET_KEYS.box:
@@ -397,7 +397,9 @@ function applySetPart(
     case SET_KEYS.threat:
       return { ...set, threat: value as unknown as AdventureSet['threat'] };
     case SET_KEYS.map:
-      return { ...set, maps: value as unknown as AdventureSet['maps'] };
+      if (Array.isArray(value)) return { ...set, maps: value as AdventureSet['maps'] };
+      if (!Array.isArray(value['maps']) || typeof value['mapsEnabled'] !== 'boolean') return set;
+      return { ...set, maps: value['maps'] as AdventureSet['maps'], mapsEnabled: value['mapsEnabled'] };
     case SET_KEYS.boxArt:
       return { ...set, boxArt: value as unknown as AdventureSet['boxArt'] };
     case SET_KEYS.box:

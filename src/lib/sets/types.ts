@@ -506,7 +506,8 @@ export type SetId = Id<'Set'>;
  */
 /** v78 — decks gained sparse card-back and card-style overrides. */
 /** v82 preserves independent sidekicks on additional hero character cards. */
-export const SET_SCHEMA_VERSION = 82;
+/** v83 stores the master map switch independently of individual boards. */
+export const SET_SCHEMA_VERSION = 83;
 
 /**
  * What a set is for.
@@ -646,6 +647,8 @@ export interface AdventureSet {
   /** The villain's threat track, if the adventure uses one. */
   threat: ThreatTrack;
   /** The boards this set may be played on. At least one disabled entry exists. */
+  /** An absent master setting inherits the inclusion state of legacy boards. */
+  mapsEnabled?: boolean;
   maps: AdventureMap[];
   /** Miniatures, tokens and other physical components. */
   figures: Figure[];

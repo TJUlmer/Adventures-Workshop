@@ -35,6 +35,7 @@
   import { computeScopedSet, parseScopeKey, scopeKeyOf, scopeOptionsFor } from '$lib/sets/scope';
   import type { PublishScope } from '$lib/sets/scope';
   import { makeIndependentSetCopy } from '$lib/sets/copy';
+  import { includedMaps } from '$lib/sets/queries';
   import type { AdventureSet } from '$lib/sets/types';
   import { readTtsSavedObjectsPath, writeTtsSavedObjectsPath } from '$lib/storage/settings';
   import { Icon, Select, TextInput } from '$lib/ui';
@@ -123,7 +124,7 @@
       scopedSet.rulebooks.length > 0 ||
       scopedSet.box.enabled ||
       scopedSet.threat.enabled ||
-      scopedSet.maps.some((map) => map.enabled)
+      includedMaps(scopedSet).length > 0
   );
   const selectionActive = $derived(isExportSelectionActive(selection));
 

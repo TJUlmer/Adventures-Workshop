@@ -24,7 +24,7 @@
   import { renderSocialImage } from '$lib/cloud/social-image';
   import { charactersByRole } from '$lib/sets/queries';
   import { publicationFingerprint } from '$lib/sets/publication-fingerprint';
-  import { computeScopedSet, parseScopeKey, scopeKeyOf } from '$lib/sets/scope';
+  import { computePublishedSet, parseScopeKey, scopeKeyOf } from '$lib/sets/scope';
   import type { PublishScope } from '$lib/sets/scope';
   import type { AdventureSet } from '$lib/sets/types';
   import { Button, Icon, Select, TextInput } from '$lib/ui';
@@ -119,7 +119,7 @@
     draftPreviewBusy = true;
     draftPreviewError = null;
     try {
-      const scoped = computeScopedSet(set, selectedScope);
+      const scoped = computePublishedSet(set, selectedScope);
       const image = await renderSocialImage(scoped);
       if (run !== draftPreviewRun) return;
       if (!image) throw new Error('The preview image could not be rendered.');

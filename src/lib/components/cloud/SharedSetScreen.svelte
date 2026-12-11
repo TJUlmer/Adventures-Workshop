@@ -67,7 +67,7 @@
   import { displayFontStack, displayFontWeight } from '$lib/renderer/fonts';
   import { forkSet, sourceOf } from '$lib/sets/fork';
   import { computeScopedSet, parseScopeKey, scopeKeyOf, scopeOptionsFor } from '$lib/sets/scope';
-  import { charactersByRole, setStats } from '$lib/sets/queries';
+  import { charactersByRole, includedMaps, setStats } from '$lib/sets/queries';
   import type { PublishScope } from '$lib/sets/scope';
   import type { AdventureSet } from '$lib/sets/types';
   import { collectionsForSet } from '$lib/cloud/collections';
@@ -809,7 +809,7 @@
   /** Match the Overview's physical order so the bar reads left-to-right like the page. */
   function exploreLinksFor(currentSet: AdventureSet): ExploreLink[] {
     const links: ExploreLink[] = [];
-    if (currentSet.threat.enabled || currentSet.maps.some((map) => map.enabled)) {
+    if (currentSet.threat.enabled || includedMaps(currentSet).length > 0) {
       links.push({ key: 'battlefield', label: 'Battlefield' });
     }
     if (currentSet.figures.length > 0) links.push({ key: 'components', label: 'Components' });

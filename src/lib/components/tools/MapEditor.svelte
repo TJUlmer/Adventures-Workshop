@@ -62,6 +62,7 @@
     MapZoneStyle
   } from '$lib/map/types';
   import { PATTERN_NAMES, patternAspect, patternUrl } from '$lib/renderer/assets';
+  import { mapsAreEnabled } from '$lib/sets/queries';
   import type { SetId } from '$lib/sets/types';
   import { customSymbolLabel } from '$lib/symbols/types';
   import { workshop } from '$lib/state/workshop.svelte';
@@ -77,6 +78,7 @@
   } from '$lib/ui';
 
   const set = $derived(workshop.adventure);
+  const mapsEnabled = $derived(mapsAreEnabled(set));
   const map = $derived(
     set.maps.find((entry) => entry.id === workshop.mapEditingId) ?? set.maps[0]!
   );
@@ -247,8 +249,8 @@
     resetView();
   }
 
-  function setMapEnabled(enabled: boolean): void {
-    workshop.editMap((entry) => (entry.enabled = enabled));
+  function setMapsEnabled(enabled: boolean): void {
+    workshop.setMapsEnabled(enabled);
     if (!enabled) {
       resetMapSelections();
       resetView();
@@ -1364,6 +1366,7 @@
    * see `mapPrintWidth`.
    */
   async function exportMap(): Promise<void> {
+    if (!mapsEnabled || !map.enabled || exporting) return;
     const mapSnapshot = structuredClone($state.snapshot(map));
     const customSymbols = structuredClone($state.snapshot(set.customSymbols));
     const setName = set.name;
@@ -1858,9 +1861,9 @@
     -->
     <div class="head-actions">
       <div class="map-enable">
-        <Switch checked={map.enabled} label="This adventure has a map" onchange={setMapEnabled} />
+        <Switch checked={mapsEnabled} label="This adventure has a map" onchange={setMapsEnabled} />
       </div>
-      <Button size="sm" disabled={!map.enabled || exporting} onclick={exportMap}>
+      <Button size="sm" disabled={!mapsEnabled || !map.enabled || exporting} onclick={exportMap}>
         <Icon name="download" size={13} />
         {exporting ? 'Rendering…' : 'Export PNG'}
       </Button>
@@ -1879,7 +1882,7 @@
           onclick={() => selectMap(entry.id)}
         >
           <span>{entry.name.trim() || `Map ${index + 1}`}</span>
-          {#if !entry.enabled}<small>Off</small>{/if}
+          {#if !entry.enabled}<small>Draft</small>{/if}
         </button>
       {/each}
     </div>
@@ -1903,24 +1906,34 @@
 
   </div>
 
+  {#if mapsEnabled || set.maps.length > 1}
+    <div class="map-inclusion">
+      <Switch
+        checked={map.enabled}
+        label="Include selected map"
+        hint="Use in publishing and exports"
+        onchange={(included) => workshop.setMapIncluded(included)}
+      />
+    </div>
+  {/if}
+
   {#if exportError}<p class="error" role="alert">{exportError}</p>{/if}
 
-  {#if !map.enabled}
+  {#if !mapsEnabled}
     <EmptyState
       icon="grid"
-      title="No map"
-      description="The board the adventure is played on — spaces, the paths between them, and the artwork under it all. Nothing is lost while it is off, and it stays out of exports."
+      title="Maps are off"
+      description="Turn maps on to edit your boards. Each map keeps its artwork, spaces, paths, notes and publishing setting."
     >
       {#snippet actions()}
-        <Button variant="primary" onclick={() => setMapEnabled(true)}>
+        <Button variant="primary" onclick={() => setMapsEnabled(true)}>
           <Icon name="plus" size={13} />
-          Add a map
+          Turn maps on
         </Button>
       {/snippet}
     </EmptyState>
   {:else}
   <div class="panels">
-    {#if map.enabled}
       <section class="panel workspace-panel">
         <div class="modes">
           <div class="editing-tools">
@@ -3584,7 +3597,6 @@
         </div>
         {/snippet}
       </section>
-    {/if}
   </div>
   {/if}
 </div>
@@ -3887,6 +3899,10 @@
 
   .map-enable {
     min-width: 0;
+  }
+
+  .map-inclusion {
+    align-self: flex-start;
   }
 
   .map-stack {

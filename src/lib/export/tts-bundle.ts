@@ -27,6 +27,7 @@ import {
 } from '$lib/figures/health-dial';
 import { buildTokenMesh, tokenObj } from '$lib/models/token';
 import { readLuaConfig, writeLuaConfig } from '$lib/models/tts';
+import { includedMaps } from '$lib/sets/queries';
 import type { AdventureSet } from '$lib/sets/types';
 import type { Rulebook } from '$lib/sets/rulebooks';
 import { photographMapBoard, photographThreatBoard, withCardStage } from './card-stage';
@@ -777,7 +778,7 @@ export async function exportTabletopSimulator(
   const warnings: string[] = [];
 
   const plans = planTabletopDecks(set);
-  const enabledMaps = set.maps.filter((map) => map.enabled);
+  const enabledMaps = includedMaps(set);
   const total = plans.reduce((count, plan) => count + imageCount(plan), 0) +
     (set.threat.enabled ? 1 : 0) + enabledMaps.length;
   let done = 0;

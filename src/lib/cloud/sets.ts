@@ -17,7 +17,7 @@ import type { SetFile } from '$lib/export/json';
 import { hasArtwork } from '$lib/core/artwork';
 import { usesAutomaticBoxArt } from '$lib/sets/box-art';
 import { charactersByRole, setStats } from '$lib/sets/queries';
-import { computeScopedSet } from '$lib/sets/scope';
+import { computePublishedSet } from '$lib/sets/scope';
 import type { PublishScope } from '$lib/sets/scope';
 import type { AdventureSet, SetKind, SetOrigin } from '$lib/sets/types';
 import { SET_SCHEMA_VERSION } from '$lib/sets/types';
@@ -476,13 +476,10 @@ export async function publishSet(
 
   /*
    * Computed once, and read from everywhere below instead of `set` — this is
-   * what actually gets published. For `{ kind: 'full' }` it is `set` itself,
-   * repaired through the same `normalizeSet` pass as the other two scopes, so
-   * every call below can read `scoped` unconditionally rather than branching
-   * on whether scoping is happening. `set.id` keeps being used for asset
-   * paths and `local_id` below, deliberately — see those call sites.
+   * actually gets published. Selecting the whole set still excludes maps
+   * kept in the draft. Asset paths and `local_id` retain the original's ID.
    */
-  const scoped = computeScopedSet(set, scope);
+  const scoped = computePublishedSet(set, scope);
   const origin = await publishableOrigin(scoped.origin);
   const previousCardPreviews = await storedCardPreviewSnapshot(user.id, set.id, scope);
 
@@ -676,7 +673,7 @@ export async function publishSet(
      * parent sends nulls so stale lineage cannot block the publish. The full
      * origin remains in `document`, preserving its human credit. Reads from
      * `scoped.origin`, which is always exactly `set.origin` —
-     * `computeScopedSet` never touches it — so a hero sliced out of a set that
+     * `computePublishedSet` never touches it — so a hero sliced out of a set that
      * was itself forked from someone else's box still carries that lineage.
      */
     forked_from: origin?.setId ?? null,
@@ -684,7 +681,7 @@ export async function publishSet(
     scope: scope.kind,
     character_id: scope.kind === 'hero' ? scope.characterId : '',
     /*
-     * `scoped.kind`, not `set.kind` — `computeScopedSet` is what makes this
+     * `scoped.kind`, not `set.kind` — `computePublishedSet` is what makes this
      * correct for a hero slice without a branch here: `heroSlice` forces
      * `kind: 'heroes'` on a standalone hero regardless of which kind of box
      * it came out of (`sets/scope.ts`), so a lone hero publish is already
@@ -775,7 +772,7 @@ export async function publishSize(
   set: AdventureSet,
   scope: PublishScope = { kind: 'full' }
 ): Promise<{ assets: number; bytes: number }> {
-  const assets = await collectEmbeddedAssets(JSON.parse(serializeSet(computeScopedSet(set, scope))));
+  const assets = await collectEmbeddedAssets(JSON.parse(serializeSet(computePublishedSet(set, scope))));
   return { assets: assets.length, bytes: totalBytes(assets) };
 }
 

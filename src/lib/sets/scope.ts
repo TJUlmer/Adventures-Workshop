@@ -34,7 +34,8 @@ import {
   charactersByRole,
   decksForCharacter,
   figuresForCharacter,
-  findCharacter
+  findCharacter,
+  includedMaps
 } from './queries';
 import { normalizeSet } from './normalize';
 import type { AdventureSet } from './types';
@@ -78,7 +79,7 @@ export function scopeOptionsFor(set: AdventureSet): { value: string; label: stri
 }
 
 /**
- * The scoped document `publishSet` should actually publish.
+ * The part of a set selected for viewing, export or publishing.
  *
  * `{ kind: 'full' }` still goes through `normalizeSet`, same as the other two
  * cases, so a caller can call this unconditionally rather than branching on
@@ -88,6 +89,14 @@ export function computeScopedSet(set: AdventureSet, scope: PublishScope): Advent
   if (scope.kind === 'full') return normalizeSet(set);
   if (scope.kind === 'hero') return normalizeSet(heroSlice(set, scope.characterId));
   return normalizeSet(villainSlice(set));
+}
+
+/** Keep work-in-progress maps and their assets in the editable draft. */
+export function computePublishedSet(set: AdventureSet, scope: PublishScope): AdventureSet {
+  const scoped = computeScopedSet(set, scope);
+  const snapshot = { ...scoped, maps: includedMaps(scoped) };
+  delete snapshot.mapsEnabled;
+  return snapshot;
 }
 
 /**

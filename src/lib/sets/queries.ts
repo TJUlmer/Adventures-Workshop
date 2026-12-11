@@ -18,6 +18,7 @@ import { TEMPLATE_ASSETS } from '$lib/renderer/assets';
 import type { CardbackDesign, Character, CharacterId, CharacterRole } from '$lib/characters/types';
 import type { CardbackSubject, Deck, DeckId } from '$lib/decks/types';
 import type { Figure } from '$lib/figures/types';
+import type { AdventureMap } from '$lib/map/types';
 import type { AdventureSet, CharacterEntry, DeckEntry, SetOutline } from './types';
 
 // -- Lookups ------------------------------------------------------------
@@ -35,6 +36,14 @@ export function findCharacter(set: AdventureSet, id: CharacterId | null): Charac
 export function findDeck(set: AdventureSet, id: DeckId | null): Deck | null {
   if (id === null) return null;
   return set.decks.find((deck) => deck.id === id) ?? null;
+}
+
+export function mapsAreEnabled(set: AdventureSet): boolean {
+  return set.mapsEnabled ?? set.maps.some((map) => map.enabled);
+}
+
+export function includedMaps(set: AdventureSet): AdventureMap[] {
+  return set.mapsEnabled === false ? [] : set.maps.filter((map) => map.enabled);
 }
 
 // -- Relationships ------------------------------------------------------

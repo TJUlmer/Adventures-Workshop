@@ -37,7 +37,7 @@
   import type { CardPreviewManifest } from '$lib/cloud/card-previews';
   import { renderMeshSnapshot } from '$lib/models/snapshot';
   import { CardRenderer, MapBoard, ThreatBoard } from '$lib/renderer';
-  import { initiativeSubjectForCard, resolveStyleForCard, cardbackForDeck, findDeck, resolveDeckCardback } from '$lib/sets/queries';
+  import { initiativeSubjectForCard, resolveStyleForCard, cardbackForDeck, findDeck, includedMaps, resolveDeckCardback } from '$lib/sets/queries';
   import type { AdventureSet } from '$lib/sets/types';
   import { threatTotal } from '$lib/threat/types';
   import { navigation } from '$lib/state/navigation.svelte';
@@ -457,7 +457,7 @@
   const orderedCharacters = $derived(
     ROLE_ORDER.flatMap((role) => set.characters.filter((character) => character.role === role))
   );
-  const enabledMaps = $derived(set.maps.filter((map) => map.enabled));
+  const enabledMaps = $derived(includedMaps(set));
 
   function groupsFor(character: Character): Group[] {
     return groups.filter((group) => group.owner?.id === character.id);

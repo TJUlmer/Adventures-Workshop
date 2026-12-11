@@ -173,6 +173,10 @@ export const SET_KEYS = {
   initiativeBack: 'set:initiativeBack'
 } as const;
 
+export function mapContributionValue(set: AdventureSet): unknown {
+  return set.mapsEnabled === undefined ? set.maps : { maps: set.maps, mapsEnabled: set.mapsEnabled };
+}
+
 /**
  * Every addressable part of a set, hashed.
  *
@@ -191,7 +195,7 @@ export function fingerprintSet(set: AdventureSet): Record<string, string> {
     }),
     [SET_KEYS.style]: hashEntity(set.style),
     [SET_KEYS.threat]: hashEntity(set.threat),
-    [SET_KEYS.map]: hashEntity(set.maps),
+    [SET_KEYS.map]: hashEntity(mapContributionValue(set)),
     [SET_KEYS.boxArt]: hashEntity(set.boxArt),
     [SET_KEYS.box]: hashEntity(set.box),
     [SET_KEYS.initiativeBack]: hashEntity({

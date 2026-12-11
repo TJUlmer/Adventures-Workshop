@@ -98,9 +98,7 @@ export function applyExportSelection(set: AdventureSet, selection: ExportSelecti
     figures,
     rulebooks,
     threat: selection.includeThreat ? set.threat : { ...set.threat, enabled: false },
-    maps: selection.includeMap
-      ? set.maps
-      : set.maps.map((map) => ({ ...map, enabled: false })),
+    ...(selection.includeMap ? {} : { mapsEnabled: false }),
     box: selection.includeBox ? set.box : { enabled: false, skin: null }
   });
 }
