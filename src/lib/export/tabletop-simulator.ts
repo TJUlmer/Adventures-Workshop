@@ -7,7 +7,7 @@
  *
  * ## How the piles are chosen
  *
- * Hero action cards keep their authored deck boundaries so a special deck
+ * A character's action cards keep their authored deck boundaries so a special deck
  * can be drawn independently. Other cards group by figure or set-wide
  * purpose. Each pile uses one card format and one kind of back.
  *
@@ -178,11 +178,11 @@ interface Bucket {
 /**
  * Split a bucket by card format, because a TTS sheet has one cell size.
  *
- * When a hero has multiple decks of action cards, use their deck names so
+ * When a character has multiple decks of action cards, use their deck names so
  * players can identify each stack on the table.
  */
 function plansFor(set: AdventureSet, bucket: Bucket, taken: Set<string>): TtsDeckPlan[] {
-  const splitHeroActionDecks = bucket.character?.role === 'hero' &&
+  const splitActionDecks = bucket.character !== null &&
     bucket.entries.filter((entry) => entry.cards.some((card) => card.type === 'action')).length > 1;
   const groups = new Map<string, { key: PileKey; cards: TtsCardPlan[]; back: TtsBack; name: string | null }>();
   for (const entry of bucket.entries) {
@@ -191,7 +191,7 @@ function plansFor(set: AdventureSet, bucket: Bucket, taken: Set<string>): TtsDec
       if (!planned.card) continue;
       const key = pileKeyFor(planned.card);
       // A custom back also needs its own group, regardless of who owns the deck.
-      const separateDeck = (key === 'action' && splitHeroActionDecks) || hasDeckBackOverride(entry.deck);
+      const separateDeck = (key === 'action' && splitActionDecks) || hasDeckBackOverride(entry.deck);
       const groupKey = separateDeck
         ? `${key}:deck:${entry.deck.id}`
         : `${key}:owner:${entry.deck.ownerId ?? 'set'}`;

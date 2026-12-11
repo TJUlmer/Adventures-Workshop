@@ -334,7 +334,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         text:
-          'If a hero has action cards in multiple decks, Tabletop Simulator exports those decks as separate stacks labelled with the hero and deck names. A hero’s Supplies deck can go beside their Action deck, ready to draw from separately. Cards in other formats, such as rules cards, still go into their own piles.'
+          'If a character has action cards in multiple decks, Tabletop Simulator exports those decks as separate stacks labelled with the character and deck names. A Supplies deck can go beside the Action deck, ready to draw from separately. Cards in other formats, such as rules cards, still go into their own piles.'
       }
     ],
     action: { label: 'Open the card editor', run: { to: 'setPage', page: 'editor' } }
