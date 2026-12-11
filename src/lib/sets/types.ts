@@ -508,7 +508,8 @@ export type SetId = Id<'Set'>;
 /** v82 preserves independent sidekicks on additional hero character cards. */
 /** v83 stores the master map switch independently of individual boards. */
 /** v84 adds defense and versatile variants for bonus combat effects. */
-export const SET_SCHEMA_VERSION = 84;
+/** v85 adds rich-text special abilities on hero character cards. */
+export const SET_SCHEMA_VERSION = 85;
 
 /**
  * What a set is for.

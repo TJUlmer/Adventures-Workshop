@@ -1,0 +1,71 @@
+/* Printed rich text shared by Rules, Event and hero ability bodies. */
+.rich-card-text .prose-divider {
+  display: block;
+  height: var(--divider-height);
+  margin-block: 0.7em;
+  background: var(--divider-fill);
+}
+
+.rich-card-text .sized {
+  font-size: calc(var(--copy-size) * var(--size, 1) * var(--fit-scale, 1));
+}
+
+.rich-card-text p {
+  margin: 0 0 0.5em;
+}
+
+.rich-card-text ul,
+.rich-card-text ol {
+  margin: 0 0 0.5em;
+  padding-left: 1.2em;
+}
+
+.rich-card-text ul {
+  list-style: disc;
+}
+
+.rich-card-text ol {
+  list-style: decimal;
+}
+
+.rich-card-text li {
+  margin-bottom: 0.2em;
+}
+
+.rich-card-text h3 {
+  margin: 0.2em 0 0.25em;
+  font-family: var(--card-font-title);
+  font-weight: var(--card-font-title-weight);
+  font-size: 1.35em;
+  text-transform: uppercase;
+  line-height: 0.95;
+}
+
+.rich-card-text h4 {
+  margin: 0.2em 0 0.2em;
+  font-family: var(--card-font-title);
+  font-weight: var(--card-font-title-weight);
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+/* Sizes the editor used to write. Still rendered so old cards look right. */
+.rich-card-text .size-sm {
+  font-size: 0.82em;
+}
+
+.rich-card-text .size-lg {
+  font-size: 1.25em;
+}
+
+.rich-card-text .size-xl {
+  font-size: 1.6em;
+}
+
+.rich-card-text img.symbol {
+  display: inline-block;
+  height: 0.9em;
+  width: auto;
+  vertical-align: -0.1em;
+  margin-inline: 0.06em;
+}

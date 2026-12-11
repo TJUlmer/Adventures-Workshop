@@ -1,5 +1,6 @@
 @import './tokens.css';
 @import './card-fonts.css';
 @import './base.css';
+@import './rich-card-text.css';
 @import './utilities.css';
 @import '../lib/ui/dialog.css';

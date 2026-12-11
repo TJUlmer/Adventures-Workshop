@@ -48,6 +48,8 @@ export const ATTACK_TYPE_LABELS: Readonly<Record<AttackType, string>> = {
 export interface CharacterAbility {
   name: string;
   text: string;
+  /** Absent for legacy plain text with inline symbol tokens. */
+  textFormat?: 'html';
   /** Passive abilities are always on; triggered ones fire on a condition. */
   kind: 'passive' | 'triggered';
 }

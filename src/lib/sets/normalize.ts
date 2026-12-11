@@ -345,6 +345,19 @@ function heroQuote(value: unknown): HeroQuote {
   return { text: str(raw['text']), attribution: str(raw['attribution']) };
 }
 
+function characterAbilities(value: unknown): CharacterAbility[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((entry) => {
+    const raw = asRecord(entry);
+    return {
+      name: str(raw['name']),
+      text: str(raw['text']),
+      kind: raw['kind'] === 'triggered' ? 'triggered' : 'passive',
+      ...(raw['textFormat'] === 'html' ? { textFormat: 'html' as const } : {})
+    };
+  });
+}
+
 /**
  * `fallbackDesign` is what an entry with no `characterCard` of its own seeds
  * from — a pre-v17 document's additional cards never had one, and starting
@@ -365,7 +378,7 @@ function heroCharacterCard(value: unknown, fallbackDesign: CharacterCardDesign):
       : defaults.attackType,
     health: nullableNum(raw['health'], defaults.health),
     move: num(raw['move'], defaults.move),
-    abilities: Array.isArray(raw['abilities']) ? (raw['abilities'] as CharacterAbility[]) : [],
+    abilities: characterAbilities(raw['abilities']),
     // Adding a default here would mark untouched character cards as edited
     // against the fingerprints of existing forks.
     ...(raw['sidekick'] === undefined ? {} : { sidekick: heroSidekick(raw['sidekick']) }),
@@ -1229,7 +1242,7 @@ export function normalizeSet(value: AdventureSet): AdventureSet {
       printedName: str(character['printedName']),
       characterCard: normalizedCharacterCard,
       style: repairStyleOverride(asRecord(character['style'])),
-      abilities: Array.isArray(character['abilities']) ? character['abilities'] : []
+      abilities: characterAbilities(character['abilities'])
     };
   });
 

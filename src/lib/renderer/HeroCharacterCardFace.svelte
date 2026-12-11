@@ -41,6 +41,7 @@
    * reasons (the health dial's range, a figure's stat block), and this is the
    * first thing in the app that prints them.
    */
+  import { renderCharacterAbilityHtml } from '$lib/characters/ability-text';
   import { createHeroSidekick, primaryCardName } from '$lib/characters/factory';
   import type { AttackType, Character, HeroCharacterCard } from '$lib/characters/types';
   import { CHARACTER_BAND_NAMES } from '$lib/characters/types';
@@ -101,6 +102,15 @@
       abilities: character.abilities,
       quote: character.quote
     }
+  );
+
+  const abilityEntries = $derived(
+    (identity.abilities.length ? identity.abilities : [null]).map((ability) => ({
+      ability,
+      html: ability?.textFormat === 'html'
+        ? renderCharacterAbilityHtml(ability.text, customSymbols)
+        : null
+    }))
   );
 
   const noSidekick = createHeroSidekick();
@@ -368,8 +378,10 @@
    * the same reason `fitScale` itself does.
    */
   $effect(() => {
-    const signature = identity.abilities.map((a) => `${a.name}|${a.text}`).join('\n');
-    void signature;
+    for (const { ability } of abilityEntries) {
+      void ability?.name;
+      void ability?.text;
+    }
     void abilityNameSize;
     void abilityTextSize;
     void hasQuote;
@@ -478,13 +490,19 @@
     abilityDividerTop - NAME_TOP
   )}
   style:color={fillCss(design.abilityInk)}
+  style:--copy-size={pu(abilityTextSize)}
+  style:--ability-text-gap={pu(TEXT_GAP)}
+  style:--ability-text-inset={pu(CHARACTER_ABILITY.textX - CHARACTER_ABILITY.nameX)}
+  style:--ability-leading={CHARACTER_ABILITY.textLineHeight}
+  style:--divider-height="calc({pu(CHARACTER_ABILITY.ruleHeight)} * var(--fit-scale, 1))"
+  style:--divider-fill="currentColor"
 >
   <div
     bind:this={abilityContent}
     class="ability-content"
     style:gap="calc({pu(CHARACTER_ABILITY.gap)} * var(--fit-scale, 1))"
   >
-    {#each identity.abilities.length ? identity.abilities : [null] as ability, index (index)}
+    {#each abilityEntries as { ability, html }, index (index)}
       <div class="ability-entry">
       <!--
         A real ability with no name prints blank rather than falling back to
@@ -523,14 +541,16 @@
         ></div>
       {/if}
 
-      <p
-        class="ability-text"
-        class:placeholder={ability === null}
-        style:margin-top="calc({pu(TEXT_GAP)} * var(--fit-scale, 1))"
-        style:margin-left="calc({pu(CHARACTER_ABILITY.textX - CHARACTER_ABILITY.nameX)} * var(--fit-scale, 1))"
-        style:font-size="calc({pu(abilityTextSize)} * var(--fit-scale, 1))"
-        style:line-height={CHARACTER_ABILITY.textLineHeight}
-      >
+      {#if html !== null}
+        <div class="ability-text rich-card-text">
+          {#if html}
+            {@html html}
+          {:else}
+            Ability text goes here.
+          {/if}
+        </div>
+      {:else}
+      <p class="ability-text" class:placeholder={ability === null}>
         {#if ability?.text.trim()}
           <!--
             The same token parsing as an action card's ability text, minus
@@ -556,6 +576,7 @@
           Ability text goes here.
         {/if}
       </p>
+      {/if}
       </div>
     {/each}
   </div>
@@ -1319,9 +1340,12 @@
   }
 
   .ability-text {
-    margin: 0;
+    margin: calc(var(--ability-text-gap) * var(--fit-scale, 1)) 0 0
+      calc(var(--ability-text-inset) * var(--fit-scale, 1));
     font-family: var(--card-font-text);
     font-weight: var(--card-font-text-weight);
+    font-size: calc(var(--copy-size) * var(--fit-scale, 1));
+    line-height: var(--ability-leading);
     /* Preserve author line breaks, same as the action card's AbilityText —
        without this, a literal newline in the text collapses to a single
        space like any other run of whitespace in HTML, which is what made
@@ -1330,7 +1354,20 @@
     white-space: pre-wrap;
   }
 
-  .ability-symbol {
+  .ability-text.rich-card-text {
+    align-self: stretch;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .ability-text.rich-card-text :global(b),
+  .ability-text.rich-card-text :global(strong) {
+    font-weight: 700;
+    font-synthesis-weight: auto;
+  }
+
+  .ability-symbol,
+  .ability-text.rich-card-text :global(img.symbol) {
     display: inline-block;
     height: 0.82em;
     width: auto;
@@ -1338,7 +1375,8 @@
     margin-inline: 0.06em;
   }
 
-  .ability-symbol[src^='/assets/symbols/bonus_'] {
+  .ability-symbol[src^='/assets/symbols/bonus_'],
+  .ability-text.rich-card-text :global(img.symbol[src^='/assets/symbols/bonus_']) {
     /* The wide badge needs a shorter box and a neutral baseline. */
     height: 0.68em;
     vertical-align: 0em;

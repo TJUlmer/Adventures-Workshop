@@ -7,8 +7,9 @@
  */
 import type { CardTheme, Fill } from '$lib/cards/style';
 import { resolveCardTheme } from '$lib/cards/theme';
+import { characterAbilityPlainText } from '$lib/characters/ability-text';
 import { characterLabel } from '$lib/characters/factory';
-import type { Character } from '$lib/characters/types';
+import type { Character, CharacterAbility } from '$lib/characters/types';
 import type { Artwork } from '$lib/core/artwork';
 import type { Photograph } from '$lib/export/card-stage';
 import { withCardStage } from '$lib/export/card-stage';
@@ -221,8 +222,8 @@ function wrappedCopy(text: string, width: number, fontSize: number, maxLines: nu
 
 /** Inline card symbols have no canvas equivalent here, so name them in plain
     language; `{{name}}` still follows the hero when the roster is renamed. */
-function readableAbilityText(text: string, hero: Character): string {
-  return text.replace(/\{\{([a-zA-Z][a-zA-Z0-9:_-]*)\}\}/g, (_token, raw: string) => {
+function readableAbilityText(ability: CharacterAbility, hero: Character): string {
+  return characterAbilityPlainText(ability).replace(/\{\{([a-zA-Z][a-zA-Z0-9:_-]*)\}\}/g, (_token, raw: string) => {
     const name = raw.toLowerCase();
     if (name === 'name') return characterLabel(hero);
     if (name.startsWith('custom:')) return 'symbol';
@@ -236,7 +237,7 @@ function singleHeroDetailsTop(hero: Character, defaultTop: number, minimumTop: n
   const ability = hero.abilities.find((entry) => entry.name.trim() || entry.text.trim());
   if (!ability) return defaultTop;
   const bodyLines = wrappedCopy(
-    readableAbilityText(ability.text, hero),
+    readableAbilityText(ability, hero),
     390,
     SINGLE_HERO_ABILITY_FONT_SIZE,
     Number.MAX_SAFE_INTEGER
@@ -317,7 +318,7 @@ function drawSingleHeroDetails(
     bodyY += 38;
   }
 
-  const text = readableAbilityText(ability.text, hero);
+  const text = readableAbilityText(ability, hero);
   const fontSize = SINGLE_HERO_ABILITY_FONT_SIZE;
   const lineHeight = SINGLE_HERO_ABILITY_LINE_HEIGHT;
   const maxLines = Math.max(2, Math.floor((SINGLE_HERO_DETAILS_BOTTOM - bodyY) / lineHeight));

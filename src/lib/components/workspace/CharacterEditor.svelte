@@ -3,6 +3,7 @@
   import type { CardTheme, Fill } from '$lib/cards/style';
   import { sameFill } from '$lib/cards/style';
   import { ACTION_SURFACES, resolveCardTheme } from '$lib/cards/theme';
+  import { characterAbilityEditorHtml } from '$lib/characters/ability-text';
   import {
     characterLabel,
     createCharacterAbility,
@@ -33,6 +34,7 @@
     FillEditor,
     Icon,
     NumberInput,
+    RichTextEditor,
     Section,
     SegmentedControl,
     Select,
@@ -42,7 +44,6 @@
     TextArea,
     TextInput
   } from '$lib/ui';
-  import AbilityField from './AbilityField.svelte';
   import CardbackPanel from './CardbackPanel.svelte';
   import CharacterCardPanel from './CharacterCardPanel.svelte';
   import ReplacementPanel from './ReplacementPanel.svelte';
@@ -228,6 +229,7 @@
     {:else}
       <ul class="abilities">
         {#each abilities as ability, index (index)}
+          {@const html = characterAbilityEditorHtml(ability, workshop.adventure.customSymbols)}
           <li class="ability">
             <div class="ability-row">
               <TextInput bind:value={ability.name} placeholder="Ability name" prominent />
@@ -242,12 +244,17 @@
                 <Icon name="trash" size={13} />
               </ConfirmAction>
             </div>
-            <AbilityField
+            <RichTextEditor
               label="Ability text"
-              value={ability.text}
-              rows={2}
-              placeholder="Ability text goes here."
-              onchange={(value) => (ability.text = value)}
+              value={html}
+              allowDividers
+              minHeight={120}
+              placeholder="Write the special ability…"
+              onchange={(value) => {
+                if (value === html) return;
+                ability.text = value;
+                ability.textFormat = 'html';
+              }}
               customSymbols={workshop.adventure.customSymbols}
             />
           </li>

@@ -194,7 +194,7 @@
 
 <div
   bind:this={bodyBox}
-  class="body"
+  class="body rich-card-text"
   style:left={px(geom.body.x, FRAME)}
   style:top={py(
     capTopToBoxTop(geom.body.capTop, geom.body.size, geom.body.lineHeight),
@@ -296,13 +296,6 @@
     font-size: calc(var(--heading-size) * var(--fit-scale, 1));
   }
 
-  .body :global(.prose-divider) {
-    display: block;
-    height: var(--divider-height);
-    margin-block: 0.7em;
-    background: var(--divider-fill);
-  }
-
   /*
    * `--copy-size` is the size an author-sized run is a percentage of. Declared
    * here rather than read from the parent, so a sized run inside another sized
@@ -316,70 +309,6 @@
        backstop past its floor — see `fit-text.ts`. */
     font-size: calc(var(--copy-size) * var(--fit-scale, 1));
     overflow: hidden;
-  }
-
-  .body :global(.sized) {
-    font-size: calc(var(--copy-size) * var(--size, 1) * var(--fit-scale, 1));
-  }
-
-  .body :global(p) {
-    margin: 0 0 0.5em;
-  }
-
-  .body :global(ul),
-  .body :global(ol) {
-    margin: 0 0 0.5em;
-    padding-left: 1.2em;
-  }
-
-  .body :global(ul) {
-    list-style: disc;
-  }
-
-  .body :global(ol) {
-    list-style: decimal;
-  }
-
-  .body :global(li) {
-    margin-bottom: 0.2em;
-  }
-
-  .body :global(h3) {
-    margin: 0.2em 0 0.25em;
-    font-family: var(--card-font-title);
-    font-weight: var(--card-font-title-weight);
-    font-size: 1.35em;
-    text-transform: uppercase;
-    line-height: 0.95;
-  }
-
-  .body :global(h4) {
-    margin: 0.2em 0 0.2em;
-    font-family: var(--card-font-title);
-    font-weight: var(--card-font-title-weight);
-    font-size: 1.1em;
-    line-height: 1;
-  }
-
-  /* Sizes the editor used to write. Still rendered so old cards look right. */
-  .body :global(.size-sm) {
-    font-size: 0.82em;
-  }
-
-  .body :global(.size-lg) {
-    font-size: 1.25em;
-  }
-
-  .body :global(.size-xl) {
-    font-size: 1.6em;
-  }
-
-  .body :global(img.symbol) {
-    display: inline-block;
-    height: 0.9em;
-    width: auto;
-    vertical-align: -0.1em;
-    margin-inline: 0.06em;
   }
 
   .placeholder {

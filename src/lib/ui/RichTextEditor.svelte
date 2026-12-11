@@ -38,6 +38,7 @@
 
   interface Props {
     value: string;
+    label?: string;
     placeholder?: string;
     minHeight?: number;
     onchange: (html: string) => void;
@@ -48,6 +49,7 @@
 
   let {
     value,
+    label = 'Rules body',
     placeholder = 'Write the rules…',
     minHeight = 140,
     onchange,
@@ -677,7 +679,7 @@
       role="textbox"
       tabindex="0"
       aria-multiline="true"
-      aria-label="Rules body"
+      aria-label={label}
       onfocus={() => (focused = true)}
       onblur={() => {
         focused = false;
