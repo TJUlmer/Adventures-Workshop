@@ -226,8 +226,7 @@
     hasTextSelection = !range.collapsed;
     /*
      * A text-node caret's `startContainer` already *is* the node to read from,
-     * but `applySize`/`applyColor` select the wrapping span with `selectNode`
-     * (not `selectNodeContents`) — see the comment there — which makes
+     * but a selection around a wrapping span makes
      * `startContainer` the span's *parent* with `startOffset` pointing at the
      * span among its siblings. Starting the walk from `startContainer` in
      * that case would step over the span entirely and read whatever it
@@ -342,17 +341,8 @@
   }
 
   /**
-   * If `range` exactly spans one or more inline formatting wrappers, widen it
-   * to select those wrappers themselves rather than just their text. Otherwise `extractContents()`
-   * below takes only the text and leaves an empty wrapper shell behind in
-   * the live DOM: neither the strip loop after it (which only inspects what
-   * actually got extracted) nor the sanitiser (which only unwraps a span
-   * that is itself empty, not one that still wraps other content) ever
-   * cleans that up, so a size change quietly drops the very colour it was
-   * layered over, and a second size change on the same run nests a new span
-   * inside the stale one instead of replacing it — which is also what left a
-   * reset to normal with the old size still in effect, on an outer span the
-   * new, now-unwrapped run had moved out from under.
+   * Include any fully selected formatting wrappers so colour changes can
+   * replace an existing marker in the extracted fragment.
    */
   function widenToFormattingAncestors(range: Range, root: Node): void {
     const startWrapper = outermostFormattingAtStart(range.startContainer, range.startOffset, root);
@@ -361,61 +351,119 @@
     if (endWrapper) range.setEndAfter(endWrapper);
   }
 
-  /**
-   * Size is applied as a wrapping span rather than through
-   * `execCommand('fontSize')`, which emits `<font>` tags the sanitiser strips.
-   *
-   * The old size, if the selection carried one, is removed rather than layered
-   * over: setting a size means the selection *is* that size.
-   */
+  const textBlocks = 'p, div, h3, h4, ul, ol, li';
+  const sizedText = `.${TEXT_SIZE_CLASS}, .size-sm, .size-lg, .size-xl`;
+
+  function inlineRuns(parent: Element): Range[] {
+    const runs: Range[] = [];
+    let first: ChildNode | null = null;
+    let last: ChildNode | null = null;
+    const flush = (): void => {
+      if (!first || !last) return;
+      const run = document.createRange();
+      run.setStartBefore(first);
+      run.setEndAfter(last);
+      runs.push(run);
+      first = last = null;
+    };
+    for (const child of parent.childNodes) {
+      if (child instanceof Element && (child.matches(textBlocks) || child.querySelector(textBlocks))) {
+        flush();
+        runs.push(...inlineRuns(child));
+      } else {
+        first ??= child;
+        last = child;
+      }
+    }
+    flush();
+    return runs;
+  }
+
+  function resizeInlineRun(run: Range, selection: Range, percent: number): void {
+    const selected = run.cloneRange();
+    if (selection.compareBoundaryPoints(Range.START_TO_START, run) > 0) {
+      selected.setStart(selection.startContainer, selection.startOffset);
+    }
+    if (selection.compareBoundaryPoints(Range.END_TO_END, run) < 0) {
+      selected.setEnd(selection.endContainer, selection.endOffset);
+    }
+    if (selected.collapsed) return;
+
+    const fragment = selected.cloneContents();
+    // An endpoint at the start of the next paragraph can touch it without
+    // selecting any text there.
+    if (!fragment.textContent && !fragment.querySelector('img')) return;
+
+    // The clone omits its common ancestor. Copy the inline ancestors as
+    // well so a partial selection keeps its bold, italics and colour.
+    const parent = run.startContainer as Element;
+    const common = selected.commonAncestorContainer;
+    let wrapper = common instanceof Element ? common : common.parentElement;
+    while (wrapper && wrapper !== parent) {
+      const copy = wrapper.cloneNode(false);
+      copy.appendChild(fragment);
+      fragment.append(copy);
+      wrapper = wrapper.parentElement;
+    }
+
+    for (const element of fragment.querySelectorAll<HTMLElement>(sizedText)) {
+      element.style.removeProperty('--size');
+      element.classList.remove(TEXT_SIZE_CLASS, 'size-sm', 'size-lg', 'size-xl');
+    }
+
+    const before = run.cloneRange();
+    before.setEnd(selected.startContainer, selected.startOffset);
+    const after = run.cloneRange();
+    after.setStart(selected.endContainer, selected.endOffset);
+    // Cloning at an inline boundary can leave a shallow, empty formatting shell.
+    const leading = before.cloneContents();
+    const trailing = after.cloneContents();
+    for (const part of [leading, fragment, trailing]) {
+      for (const wrapper of part.querySelectorAll('span, b, strong, i, em, u, s')) {
+        if (!wrapper.textContent && !wrapper.querySelector('img, br')) wrapper.remove();
+      }
+    }
+
+    const replacement = document.createDocumentFragment();
+    replacement.append(leading);
+    if (percent !== TEXT_SIZE.normal || parent.closest(sizedText)) {
+      const holder = document.createElement('span');
+      holder.className = TEXT_SIZE_CLASS;
+      holder.setAttribute('style', textSizeStyle(percent));
+      holder.append(fragment);
+      replacement.append(holder);
+    } else {
+      replacement.append(fragment);
+    }
+    replacement.append(trailing);
+    run.deleteContents();
+    run.insertNode(replacement);
+  }
+
   function applySize(percent: number): void {
     if (!editor) return;
     const range = editorSelectionRange();
     if (!range || range.collapsed) return;
+    const offsets = selectionOffsets(editor, range);
+    if (!offsets) return;
+    const keepLiveSelection = document.activeElement === editor;
     detachLiveSelectionFromToolbar();
 
+    // Extracting a cross-paragraph selection as one fragment splits the
+    // paragraphs themselves. Work inside each existing block instead.
     const next = clampTextSize(percent);
-    widenToFormattingAncestors(range, editor);
-    const fragment = range.extractContents();
-
-    for (const element of fragment.querySelectorAll(`.${TEXT_SIZE_CLASS}, [class*="size-"]`)) {
-      element.removeAttribute('style');
-      element.classList.remove(TEXT_SIZE_CLASS, 'size-sm', 'size-lg', 'size-xl');
-      if (element.classList.length === 0) element.removeAttribute('class');
+    for (const run of inlineRuns(editor)) {
+      resizeInlineRun(run, range, next);
     }
 
-    // At the default there is nothing to say, so nothing is wrapped: the
-    // sanitiser unwraps a span carrying neither a size nor a class.
-    const holder = document.createElement('span');
-    holder.append(fragment);
-    if (next !== TEXT_SIZE.normal) {
-      holder.className = TEXT_SIZE_CLASS;
-      holder.setAttribute('style', textSizeStyle(next));
-    }
-    range.insertNode(holder);
-
-    // Keep the *span* selected, not merely its contents — set before
-    // `commit()`, whose own offset-based preserve/restore is what carries
-    // this through the sanitiser unwrapping `holder` right back out again on
-    // a reset to normal (see `commit`). Selecting only the contents was tried
-    // first and is the wrong node: the size can still be nudged again
-    // without reselecting either way, but a range that starts and ends
-    // *inside* `holder` extracts only its text on the next call, leaving
-    // this now-empty wrapper behind in the live DOM rather than in the
-    // extracted fragment the strip loop above actually inspects — so a
-    // second size on the same run nested a new span inside the old one
-    // instead of replacing it, and a reset to normal left the stale
-    // `--size` on the untouched outer span.
-    const kept = document.createRange();
-    kept.selectNode(holder);
-    savedRange = kept.cloneRange();
-
+    const kept = rangeFromOffsets(editor, offsets);
+    if (keepLiveSelection) installSelectionRange(editor, kept);
     size = next;
-    commit(kept, false);
+    commit(kept, keepLiveSelection);
   }
 
   /**
-   * Colour as a wrapping span, exactly as size is — see `applySize`. This is
+   * Colour as a wrapping span. This is
    * what keeps a coloured run independent of the field's own `theme.bodyInk`:
    * that colour is the *default* for text nobody has touched, painted by the
    * face reading `theme.bodyInk` where no such span wraps a run, so changing
@@ -447,8 +495,7 @@
     }
     range.insertNode(holder);
 
-    // Select the span itself, not its contents — see the matching comment in
-    // `applySize` for why that distinction is load-bearing here.
+    // Keep the wrapper selected so the next colour change can replace it.
     const kept = document.createRange();
     kept.selectNode(holder);
     savedRange = kept.cloneRange();
