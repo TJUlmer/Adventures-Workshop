@@ -294,9 +294,10 @@ A scoped or pruned visitor export is not the published revision and stays
 temporary. Rows published before this, or whose registration failed, are
 listed for the administrator's "Prepare shared copies" in `AccountMenu`.
 
-The piles are **one per figure**, plus rules, initiative and events — the
-author's decks merged by who holds them, then split by card format because a TTS
-sheet has one cell size. That split is also what gets the two scales right:
+Hero action cards go into **one pile per authored deck**. Other cards group by
+figure or set-wide purpose, like rules, initiative and events. The exporter
+splits piles by card format because a TTS sheet has one cell size. That split
+is also what gets the two scales right:
 every object's `Transform` is a **uniform** scale, `mm.height / 88` against the
 poker card TTS hands out, and the card's *shape* is left to the face image's
 aspect ratio. This is a trap worth remembering — a custom card already takes its

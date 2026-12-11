@@ -7,13 +7,9 @@
  *
  * ## How the piles are chosen
  *
- * The obvious grouping is the author's decks, and it is the wrong one: an
- * Adventures set has a figure's action deck, its initiative deck and its rules
- * cards all authored separately but *played* as one pile per figure. Worse, TTS
- * lays a deck out as a single sheet of one cell size, so a pile may only ever
- * hold one card format. So the piles here are one per figure, one for rules,
- * one for initiative and one for events — the author's decks merged by who
- * holds them, then split by format because TTS cannot do otherwise.
+ * Hero action cards keep their authored deck boundaries so a special deck
+ * can be drawn independently. Other cards group by figure or set-wide
+ * purpose. Each pile uses one card format and one kind of back.
  *
  * That split is also what makes the two scales come out right. Poker cards and
  * mini-euro cards are different objects with different `Transform` scales; the
@@ -182,24 +178,27 @@ interface Bucket {
 /**
  * Split a bucket by card format, because a TTS sheet has one cell size.
  *
- * The name only says which format when there is more than one, so the common
- * case — a figure with an action deck — comes out as the figure's name and
- * nothing else.
+ * When a hero has multiple decks of action cards, use their deck names so
+ * players can identify each stack on the table.
  */
 function plansFor(set: AdventureSet, bucket: Bucket, taken: Set<string>): TtsDeckPlan[] {
+  const splitHeroActionDecks = bucket.character?.role === 'hero' &&
+    bucket.entries.filter((entry) => entry.cards.some((card) => card.type === 'action')).length > 1;
   const groups = new Map<string, { key: PileKey; cards: TtsCardPlan[]; back: TtsBack; name: string | null }>();
   for (const entry of bucket.entries) {
     const owner = deckOwner(set, entry.deck) ?? bucket.character;
     for (const planned of expand(entry.cards, owner)) {
       if (!planned.card) continue;
       const key = pileKeyFor(planned.card);
-      // TTS can share a face sheet only when every card also shares its back.
-      const custom = hasDeckBackOverride(entry.deck);
-      const groupKey = `${key}:${custom ? entry.deck.id : entry.deck.ownerId ?? 'set'}`;
+      // A custom back also needs its own group, regardless of who owns the deck.
+      const separateDeck = (key === 'action' && splitHeroActionDecks) || hasDeckBackOverride(entry.deck);
+      const groupKey = separateDeck
+        ? `${key}:deck:${entry.deck.id}`
+        : `${key}:owner:${entry.deck.ownerId ?? 'set'}`;
       let group = groups.get(groupKey);
       if (!group) {
         group = { key, cards: [], back: backFor(set, planned.card.type, owner, entry.deck, planned.card),
-          name: custom ? deckLabel(entry.deck) : null };
+          name: separateDeck ? deckLabel(entry.deck) : null };
         groups.set(groupKey, group);
       }
       group.cards.push(planned);
@@ -253,7 +252,7 @@ export function planTabletopDecks(set: AdventureSet): TtsDeckPlan[] {
 
   const buckets: Bucket[] = [
     /*
-     * One pile per figure: everything that figure plays, however it was filed.
+     * Collect each figure's decks before splitting them into playable piles.
      *
      * Heroes first and in the same list as everyone else — they were left out
      * of a hand-written role list here for a whole release and exported

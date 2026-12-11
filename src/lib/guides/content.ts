@@ -334,7 +334,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         text:
-          'One thing this does not do on its own: separate the cards into their own pile in the Tabletop Simulator export. TTS piles are built by card type, not by which deck an author filed something in. Every action card a character has, whichever deck it lives in here, deals from the same pile on the table. A second deck is genuinely useful for keeping your own workspace readable, and for splitting off cards of a different type (rules text, say) that would already export separately regardless of which deck holds them.'
+          'If a hero has action cards in multiple decks, Tabletop Simulator exports those decks as separate stacks labelled with the hero and deck names. A hero’s Supplies deck can go beside their Action deck, ready to draw from separately. Cards in other formats, such as rules cards, still go into their own piles.'
       }
     ],
     action: { label: 'Open the card editor', run: { to: 'setPage', page: 'editor' } }
