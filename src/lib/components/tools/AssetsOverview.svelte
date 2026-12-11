@@ -38,6 +38,7 @@
   import { renderMeshSnapshot } from '$lib/models/snapshot';
   import { CardRenderer, MapBoard, ThreatBoard } from '$lib/renderer';
   import { formatForCard } from '$lib/cards/presentation';
+  import { CARD_FORMATS } from '$lib/renderer/geometry';
   import { actionLayoutForCard, initiativeSubjectForCard, resolveStyleForCard, cardbackForDeck, findDeck, includedMaps, resolveDeckCardback } from '$lib/sets/queries';
   import type { AdventureSet } from '$lib/sets/types';
   import { threatTotal } from '$lib/threat/types';
@@ -854,7 +855,7 @@
                     `${cardLabel(card)}${side === 'back' ? ' reverse' : ''}`,
                     format.mm.width > format.mm.height
                       ? 'landscape'
-                      : card.type === 'initiative' || actionLayout?.size === 'mini'
+                      : format === CARD_FORMATS.initiative
                         ? 'miniature'
                         : 'portrait'
                   )}

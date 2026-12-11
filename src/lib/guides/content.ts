@@ -319,7 +319,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         text:
-          'Select the deck in Contents and use Details to choose a template and card size. Illustrated Text supports portrait and landscape and gives each card a title, an artwork panel and a rich-text body.',
+          'Select the deck in Contents and use Details to choose a template. Illustrated Text offers two card sizes in portrait or landscape and gives each card a title, an artwork panel and a rich-text body.',
         shot: 'adding-multiple-decks/03-sidebar.webp',
         alt: 'The sidebar under The Huntsman, showing Action deck and Supplies as two separate, separately-counted groups.',
         hotspots: [

@@ -10,6 +10,7 @@
   import { CARD_TYPE_META } from '$lib/cards/types';
   import { CardRenderer } from '$lib/renderer';
   import { formatForCard } from '$lib/cards/presentation';
+  import { CARD_FORMATS } from '$lib/renderer/geometry';
   import { actionLayoutForCard, initiativeSubjectForCard, resolveStyleForCard, cardbackForDeck, findDeck } from '$lib/sets/queries';
   import type { AdventureSet } from '$lib/sets/types';
   import { Icon } from '$lib/ui';
@@ -59,7 +60,7 @@
   const actionLayout = $derived(item?.kind === 'card' ? actionLayoutForCard(set, item.card) : undefined);
   const format = $derived(item?.kind === 'card' ? formatForCard(item.card, actionLayout) : null);
   const landscape = $derived(format !== null && format.mm.width > format.mm.height);
-  const miniature = $derived(item?.kind === 'card' && (item.card.type === 'initiative' || (!landscape && actionLayout?.size === 'mini')));
+  const miniature = $derived(format === CARD_FORMATS.initiative);
   const previewSrc = $derived(item?.previews?.[event && side === 'back' ? 'back' : 'front'] ?? '');
   const usePublishedPreview = $derived(Boolean(previewSrc && previewSrc !== failedPreviewUrl));
   const faceMeta = $derived(

@@ -10,19 +10,15 @@ export function supportsDeckLayout(deck: Deck): boolean {
   return deck.kind === 'action' || deck.kind === 'special';
 }
 
-function actionOrientation(layout?: ActionDeckLayout): 'portrait' | 'landscape' {
-  return layout?.template === 'illustrated' && layout.orientation === 'landscape'
-    ? 'landscape' : 'portrait';
-}
-
 export function resolveActionLayout(
   layout: ActionDeckLayout | undefined,
   role?: CharacterRole
 ): Required<ActionDeckLayout> {
+  const illustrated = layout?.template === 'illustrated';
   return {
     template: layout?.template ?? (role === 'hero' ? 'hero' : 'opponent'),
-    orientation: actionOrientation(layout),
-    size: layout?.size ?? 'standard'
+    orientation: illustrated ? layout.orientation ?? 'portrait' : 'portrait',
+    size: illustrated ? layout.size ?? 'standard' : 'standard'
   };
 }
 
@@ -36,8 +32,9 @@ export function formatForType(type: CardType, landscape = false, layout?: Action
   if (type === 'initiative') return CARD_FORMATS.initiative;
   if (type === 'rules') return landscape ? CARD_FORMATS.rulesLandscape : CARD_FORMATS.rules;
   if (type === 'event') return CARD_FORMATS.event;
-  const sideways = actionOrientation(layout) === 'landscape';
-  if (layout?.size === 'mini') {
+  const { orientation, size } = resolveActionLayout(layout);
+  const sideways = orientation === 'landscape';
+  if (size === 'mini') {
     return sideways ? CARD_FORMATS.event : CARD_FORMATS.initiative;
   }
   return sideways ? STANDARD_LANDSCAPE : CARD_FORMATS.action;

@@ -2,6 +2,12 @@
 
 Captured on 17 November 2026. Status is recorded per feature below.
 
+## Action card sizes and orientation
+
+Deferred. Revisit additional card sizes and landscape compositions for Hero
+Action and Villain/Minion Action. Both templates currently use 63 × 88 mm
+portrait. Illustrated Text supports both card sizes and orientations.
+
 ## Admin-only gallery metrics panel
 
 Requested for future planning on 18 November 2026; do not implement yet.

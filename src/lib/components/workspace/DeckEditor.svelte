@@ -75,10 +75,12 @@
             <SegmentedControl label="Orientation" value={layout.orientation} segments={orientations}
               onchange={(orientation) => updateLayout({ orientation })} />
           </Field>
-          <Field label="Card size">
-            <SegmentedControl label="Card size" value={layout.size} segments={sizes}
-              onchange={(size) => updateLayout({ size })} />
-          </Field>
+          {#if layout.template === 'illustrated'}
+            <Field label="Card size">
+              <SegmentedControl label="Card size" value={layout.size} segments={sizes}
+                onchange={(size) => updateLayout({ size })} />
+            </Field>
+          {/if}
         </Section>
       {/if}
       <Field label="Private notes"><TextArea bind:value={deck.notes} rows={3} /></Field>
