@@ -846,15 +846,6 @@
                     <img class="card-peek" src={character.card_url} alt="" />
                   {/if}
 
-                  <!-- The passive cue is for mouse and keyboard. Touch gets a
-                       real sibling button below, since nesting it in this
-                       button would be invalid and make either action unreliable. -->
-                  {#if character.card_url}
-                    <span class="peek-hint">
-                      <Icon name="card" size={11} />
-                      Character card
-                    </span>
-                  {/if}
                 </span>
 
                 <span class="body">
@@ -887,20 +878,6 @@
                 </span>
               </button>
 
-              {#if character.card_url}
-                <button
-                  type="button"
-                  class="touch-peek"
-                  class:active={touchPeeks.has(peekKey)}
-                  aria-pressed={touchPeeks.has(peekKey)}
-                  aria-label={`Card preview for ${character.name}`}
-                  onclick={() => toggleTouchPeek(peekKey, character.character_id)}
-                >
-                  <Icon name="card" size={14} />
-                  Card preview
-                </button>
-              {/if}
-
               <div class="tile-actions character-actions">
                 <button
                   type="button"
@@ -915,6 +892,18 @@
                   <Icon name="thumbUp" size={13} />
                   <span class="numeric">{character.like_count ?? 0}</span>
                 </span>
+                {#if character.card_url}
+                  <button
+                    type="button"
+                    class="tile-action preview-toggle"
+                    aria-pressed={touchPeeks.has(peekKey)}
+                    aria-label={`Card preview for ${character.name}`}
+                    title="Card preview"
+                    onclick={() => toggleTouchPeek(peekKey, character.character_id)}
+                  >
+                    <Icon name="card" size={14} />
+                  </button>
+                {/if}
                 <button
                   type="button"
                   class="tile-action favourite"
@@ -1161,39 +1150,8 @@
     opacity: 1;
   }
 
-  .peek-hint {
-    position: absolute;
-    left: var(--space-2);
-    bottom: var(--space-2);
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px var(--space-2);
-    border-radius: var(--radius-full);
-    /* Its own dark chip rather than a theme surface: this sits over whatever
-       picture the author uploaded, so it cannot borrow a background that might
-       match one. */
-    background: rgb(0 0 0 / 0.55);
-    color: rgb(255 255 255 / 0.85);
-    font-size: var(--text-2xs);
-    letter-spacing: var(--tracking-wide);
-    transition: opacity var(--duration-fast) var(--ease-out);
-  }
-
-  /* Out of the way once the card it advertises is actually showing. */
-  .tile:hover .peek-hint,
-  .tile:focus-visible .peek-hint,
-  .tile.touch-peeked .peek-hint {
-    opacity: 0;
-  }
-
-  .touch-peek {
-    display: none;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .cover img.card-peek,
-    .peek-hint {
+    .cover img.card-peek {
       transition: none;
     }
   }
@@ -1329,7 +1287,8 @@
   }
 
   .tile-action:hover,
-  .tile-action.active {
+  .tile-action.active,
+  .preview-toggle[aria-pressed="true"] {
     background: var(--surface-selected);
     color: var(--text-default);
   }
@@ -1348,6 +1307,12 @@
     min-width: var(--touch-target);
     justify-content: center;
     margin-left: auto;
+  }
+
+  .preview-toggle {
+    flex: none;
+    min-width: 30px;
+    justify-content: center;
   }
 
   .listing-engagement {
@@ -1452,6 +1417,10 @@
       padding: var(--space-2);
     }
 
+    .character-actions:has(.preview-toggle) {
+      grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+    }
+
     .tile-action,
     .creator-action,
     .listing-engagement,
@@ -1468,32 +1437,8 @@
       min-height: var(--touch-target);
     }
 
-    .touch-peek {
-      position: absolute;
-      z-index: 1;
-      top: var(--space-2);
-      right: var(--space-2);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: var(--space-2);
-      min-height: var(--touch-target);
-      padding-inline: var(--space-3);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-full);
-      background: var(--surface-overlay);
-      color: var(--text-default);
-      font-size: var(--text-xs);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .touch-peek.active {
-      background: var(--surface-selected);
-      border-color: var(--accent);
-    }
-
-    .peek-hint {
-      display: none;
+    .preview-toggle {
+      min-width: var(--touch-target);
     }
   }
 

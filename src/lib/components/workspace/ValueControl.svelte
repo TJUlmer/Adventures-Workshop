@@ -148,7 +148,9 @@
     align-items: center;
     justify-content: flex-end;
     gap: var(--space-2);
-    height: 44px;
+    /* Touch targets can be as tall as the tile's desktop minimum. Leave
+       room for both borders when those controls grow. */
+    min-height: 44px;
     padding: 0 var(--space-2) 0 var(--space-3);
     border-radius: var(--radius-md);
     background: var(--surface-sunken);
@@ -228,8 +230,6 @@
     display: flex;
     align-items: center;
     gap: 1px;
-    background: inherit;
-    border-radius: var(--radius-sm);
   }
 
   .off {
