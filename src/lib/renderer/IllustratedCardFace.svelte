@@ -27,7 +27,9 @@
   <div class="panel" style:background={fillCss(theme.body)} style:--rule={theme.divider}
     style:--art-share="{ILLUSTRATED_TEXT.artShare * 100}%"
     style:--panel-inset={ILLUSTRATED_TEXT.inset}
-    style:--panel-divider={ILLUSTRATED_TEXT.divider}>
+    style:--panel-divider={ILLUSTRATED_TEXT.divider}
+    style:--title-size={ILLUSTRATED_TEXT.titleSize}
+    style:--body-size={ILLUSTRATED_TEXT.bodySize}>
     <div class="illustration" data-artwork-surface="action-main">
       <CardArt artwork={card.artwork} background={fillCss(theme.artBackground)} useCrop={false} />
     </div>
@@ -62,18 +64,18 @@
     overflow-wrap: anywhere;
   }
   h3 {
-    margin: 0 0 .45em;
-    padding-bottom: .38em;
+    margin: 0 0 .30em;
+    padding-bottom: .28em;
     border-bottom: calc(var(--card-short) * .005) solid var(--rule);
     font-family: var(--card-font-name);
     font-weight: var(--card-font-name-weight);
-    font-size: calc(var(--card-short) * .064);
+    font-size: calc(var(--card-short) * var(--title-size));
     line-height: 1.02;
     text-transform: uppercase;
   }
   h3 :global(img.symbol) { height: .82em; width: auto; vertical-align: -.06em; }
   .rich-card-text {
-    --copy-size: calc(var(--card-short) * .046);
+    --copy-size: calc(var(--card-short) * var(--body-size));
     --divider-height: calc(var(--card-short) * .006);
     --divider-fill: var(--rule);
     font-family: var(--card-font-text);

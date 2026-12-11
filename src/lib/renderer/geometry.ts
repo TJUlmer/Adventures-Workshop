@@ -30,8 +30,14 @@ export interface CardFormat {
   readonly label: string;
 }
 
-/** Layout proportions for the Illustrated Text face. */
-export const ILLUSTRATED_TEXT = { artShare: 0.34, inset: 0.033, divider: 0.011 } as const;
+/** Type sizes relative to the short edge, derived from a printed mini landscape reference. */
+export const ILLUSTRATED_TEXT = {
+  artShare: 0.34,
+  inset: 0.033,
+  divider: 0.011,
+  titleSize: 0.093,
+  bodySize: 0.067
+} as const;
 
 export const CARD_FORMATS = {
   /** Standard poker. */
