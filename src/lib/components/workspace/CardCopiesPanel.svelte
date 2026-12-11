@@ -1,12 +1,12 @@
 <script lang="ts">
   import { copyStyleFor, physicalCopies, resolveCardCopy } from '$lib/cards/copy-visuals';
+  import { actionArtworkAspect, resolveActionLayout } from '$lib/cards/presentation';
   import { mergeCardStyle } from '$lib/cards/style';
   import { TRADITIONAL_COMBAT_SYMBOLS } from '$lib/cards/types';
   import { hasArtwork } from '$lib/core/artwork';
   import { CARD_SYMBOL_LABELS, CARD_SYMBOLS } from '$lib/renderer/assets';
-  import { ART_WINDOW, HERO_ART_WINDOW_HEIGHT } from '$lib/renderer/geometry';
   import CardRenderer from '$lib/renderer/CardRenderer.svelte';
-  import { characterForCard, resolveStyleForCard } from '$lib/sets/queries';
+  import { actionLayoutForCard, characterForCard, resolveStyleForCard } from '$lib/sets/queries';
   import { workshop } from '$lib/state/workshop.svelte';
   import { customSymbolLabel } from '$lib/symbols/types';
   import { customSymbolToken, symbolToken } from '$lib/text/tokens';
@@ -21,6 +21,8 @@
   const visual = $derived(card?.copyVisuals.find((entry) => entry.copy === copy));
   const face = $derived(card ? resolveCardCopy(card, copy) : null);
   const owner = $derived(card ? characterForCard(workshop.adventure, card) : null);
+  const actionLayout = $derived(card ? actionLayoutForCard(workshop.adventure, card) : undefined);
+  const layout = $derived(resolveActionLayout(actionLayout, owner?.role));
   const theme = $derived(card ? resolveStyleForCard(workshop.adventure, card) : undefined);
   const look = $derived(theme ? mergeCardStyle(theme, copyStyleFor(card, copy)) : undefined);
   const symbols = $derived(workshop.adventure.customSymbols.filter((symbol) => symbol.source));
@@ -63,7 +65,8 @@
       {#each physicalCopies(card) as position (position)}
         <button type="button" class:selected={copy === position} aria-pressed={copy === position}
           aria-label={`Edit copy ${position} of ${card.quantity}`} onclick={() => workshop.selectCard(card.id, position)}>
-          <div class="thumbnail"><CardRenderer {card} copy={position} character={owner} {theme} customSymbols={workshop.adventure.customSymbols}/></div>
+          <div class="thumbnail"><CardRenderer {card} copy={position} character={owner} {theme}
+            {actionLayout} customSymbols={workshop.adventure.customSymbols}/></div>
           <span>Copy {position}</span>
           <small>{card.copyVisuals.some((entry) => entry.copy === position) ? 'Customized' : 'Shared'}</small>
         </button>
@@ -74,6 +77,7 @@
     <p class="hint">Copy settings apply to composed cards. Turn off the shared replacement image in Design to customize copies.</p>
   {:else}
     {#key `${card.id}:${copy}`}
+      {#if layout.template !== 'illustrated'}
       <Section title={`Copy ${copy} boost`}>
         {@render symbolPicker('boostSymbol', 'Boost symbol')}
         <ValueControl label="Boost value" value={face.boost} defaultValue={1} min={1} max={9}
@@ -137,10 +141,11 @@
           </div>
         </Section>
       {/if}
+      {/if}
       <Section title={`Copy ${copy} artwork`} description={visual?.artwork ? 'This copy has artwork overrides.' : 'Currently following the shared artwork.'}>
         {#if visual?.artwork}<Button size="sm" onclick={() => workshop.resetCopyVisual(card.id, copy, 'artwork')}>Use shared artwork</Button>{/if}
         <ArtworkPanel target={{entity:'cardCopy',id:card.id,copy}}
-          aspect={owner?.role === 'hero' ? ART_WINDOW.width / HERO_ART_WINDOW_HEIGHT : ART_WINDOW.width / ART_WINDOW.height}/>
+          aspect={actionArtworkAspect(layout)}/>
       </Section>
       {#if visual}<Button size="sm" onclick={() => workshop.resetCopyVisual(card.id, copy)}>Reset this copy to shared</Button>{/if}
     {/key}

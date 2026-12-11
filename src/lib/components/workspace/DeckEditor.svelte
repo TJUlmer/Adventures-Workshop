@@ -1,13 +1,15 @@
 <script lang="ts">
   import type { CardTheme } from '$lib/cards/style';
-  import { ACTION_SURFACES, EVENT_SURFACES, PROSE_SURFACES, styleOrigin, STYLE_ORIGIN_LABELS } from '$lib/cards/theme';
+  import { resolveActionLayout, supportsDeckLayout } from '$lib/cards/presentation';
+  import { ACTION_SURFACES, EVENT_SURFACES, ILLUSTRATED_SURFACES, PROSE_SURFACES, styleOrigin, STYLE_ORIGIN_LABELS } from '$lib/cards/theme';
   import { characterLabel } from '$lib/characters/factory';
   import { deckLabel } from '$lib/decks/factory';
-  import { DECK_KIND_META } from '$lib/decks/types';
+  import { ACTION_DECK_TEMPLATES, DECK_KIND_META } from '$lib/decks/types';
+  import type { ActionDeckLayout } from '$lib/decks/types';
   import { deckOwner, resolveStyleForDeck } from '$lib/sets/queries';
   import { deckEditorView } from '$lib/state/deck-editor-view.svelte';
   import { workshop } from '$lib/state/workshop.svelte';
-  import { Button, Field, Tabs, TextInput, TextArea } from '$lib/ui';
+  import { Button, Field, Section, SegmentedControl, Tabs, TextInput, TextArea } from '$lib/ui';
   import CardbackPanel from './CardbackPanel.svelte';
   import StylePanel from './StylePanel.svelte';
   import WorkspaceHeader from './WorkspaceHeader.svelte';
@@ -15,13 +17,23 @@
   const deck = $derived(workshop.selectedDeck);
   const owner = $derived(deck ? deckOwner(workshop.adventure, deck) : null);
   const resolved = $derived(deck ? resolveStyleForDeck(workshop.adventure, deck) : null);
-  const surfaces = $derived(deck?.kind === 'rules' ? PROSE_SURFACES : deck?.kind === 'event' ? EVENT_SURFACES : deck?.kind === 'initiative' ? ['frame'] as const : ACTION_SURFACES);
+  const layout = $derived(deck && supportsDeckLayout(deck) ? resolveActionLayout(deck.layout, owner?.role) : null);
+  const surfaces = $derived(deck?.kind === 'rules' ? PROSE_SURFACES
+    : deck?.kind === 'event' ? EVENT_SURFACES
+    : deck?.kind === 'initiative' ? ['frame'] as const
+    : layout?.template === 'illustrated' ? ILLUSTRATED_SURFACES : ACTION_SURFACES);
   const tabs = [
+    { value: 'details', label: 'Details' },
     { value: 'cardback', label: 'Deck back' },
-    { value: 'defaults', label: 'Card defaults' },
-    { value: 'details', label: 'Details' }
+    { value: 'defaults', label: 'Card defaults' }
   ];
-  $effect(() => { void deck?.id; deckEditorView.tab = 'cardback'; });
+  $effect(() => { void deck?.id; deckEditorView.tab = 'details'; });
+  const orientations = [{ value: 'portrait', label: 'Portrait' }, { value: 'landscape', label: 'Landscape' }] as const;
+  const sizes = [{ value: 'standard', label: '63 × 88 mm' }, { value: 'mini', label: '44 × 67 mm' }] as const;
+
+  function updateLayout(patch: ActionDeckLayout): void {
+    if (deck) workshop.setDeckLayout(deck.id, patch);
+  }
   function originFor(key: keyof CardTheme): string {
     return STYLE_ORIGIN_LABELS[styleOrigin(key, workshop.adventure.style, owner?.style ?? null, null)];
   }
@@ -41,6 +53,31 @@
       <StylePanel target={{ entity: 'deck', id: deck.id }} {resolved} {originFor} {surfaces} />
     {:else}
       <Field label="Deck name"><TextInput bind:value={deck.name} /></Field>
+      {#if layout}
+        <Section title="Card layout">
+          <div class="templates" role="group" aria-label="Card template">
+            {#each ACTION_DECK_TEMPLATES as template (template.value)}
+              <button type="button" class="template" aria-pressed={layout.template === template.value}
+                onclick={() => updateLayout({ template: template.value })}>
+                <span class="thumbnail {template.value}" aria-hidden="true">
+                  <span class="thumbnail-art"></span>
+                  <span class="thumbnail-ribbon"></span>
+                  <span class="thumbnail-text"></span>
+                </span>
+                {template.label}
+              </button>
+            {/each}
+          </div>
+          <Field label="Orientation">
+            <SegmentedControl label="Orientation" value={layout.orientation} segments={orientations}
+              onchange={(orientation) => updateLayout({ orientation })} />
+          </Field>
+          <Field label="Card size">
+            <SegmentedControl label="Card size" value={layout.size} segments={sizes}
+              onchange={(size) => updateLayout({ size })} />
+          </Field>
+        </Section>
+      {/if}
       <Field label="Private notes"><TextArea bind:value={deck.notes} rows={3} /></Field>
     {/if}
   </div>
@@ -51,4 +88,26 @@
   .body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-5) var(--workspace-inline-padding, var(--space-7)) var(--space-9); }
   .inheritance { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
   .inheritance p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
+  .templates { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: var(--space-2); }
+  .template {
+    display: grid; justify-items: center; align-content: start; gap: var(--space-2);
+    padding: var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-md);
+    background: var(--surface-inset); color: var(--text-secondary); font-size: var(--text-xs);
+    text-align: center; cursor: pointer;
+  }
+  .template[aria-pressed="true"] { border-color: var(--accent); color: var(--text-primary); background: var(--accent-soft); }
+  .template:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .thumbnail {
+    position: relative; display: block; width: 49px; height: 66px; overflow: hidden;
+    border: 3px solid var(--text-secondary); border-radius: var(--radius-sm);
+    background: var(--text-secondary); color: var(--surface-inset);
+  }
+  .thumbnail-art { position: absolute; inset: 0 0 40%; background: currentColor; }
+  .thumbnail-ribbon { position: absolute; inset: 0 auto 28% 3px; width: 7px; background: var(--text-secondary); }
+  .hero .thumbnail-ribbon { bottom: 47%; clip-path: polygon(0 0,100% 0,100% 85%,50% 100%,0 85%); width: 10px; }
+  .thumbnail-text { position: absolute; inset: 68% 19% auto 19%; height: 2px; background: currentColor; box-shadow: 0 5px currentColor, 0 10px currentColor; }
+  .illustrated { width: 67px; height: 49px; align-self: center; margin-block: 8.5px; }
+  .illustrated .thumbnail-art { inset: 0 66% 0 0; }
+  .illustrated .thumbnail-ribbon { display: none; }
+  .illustrated .thumbnail-text { inset: 24% 13% auto 47%; }
 </style>

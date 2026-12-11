@@ -33,6 +33,7 @@
   import {
     characterForCard,
     initiativeSubjectForCard,
+    actionLayoutForCard,
     resolveStyleForCard
   } from '$lib/sets/queries';
   import type { AdventureSet } from '$lib/sets/types';
@@ -272,6 +273,7 @@
                       card={before}
                       character={characterForCard(set, before)}
                       theme={resolveStyleForCard(set, before)}
+                      actionLayout={actionLayoutForCard(set, before)}
                       initiativeSubject={initiativeSubjectForCard(set, before)}
                       customSymbols={set.customSymbols}
                     />
@@ -287,6 +289,7 @@
                       card={after}
                       character={characterForCard(preview, after)}
                       theme={resolveStyleForCard(preview, after)}
+                      actionLayout={actionLayoutForCard(preview, after)}
                       initiativeSubject={initiativeSubjectForCard(preview, after)}
                       customSymbols={preview.customSymbols}
                     />

@@ -1,5 +1,5 @@
 class DeckEditorView {
-  tab = $state('cardback');
+  tab = $state('details');
 }
 
 export const deckEditorView = new DeckEditorView();

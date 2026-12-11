@@ -11,7 +11,7 @@
  * file is a file. This plans paper: a card with `quantity: 3` is three cards,
  * and a page that would come out empty must not be printed at all.
  */
-import type { CardbackSubject } from '$lib/decks/types';
+import type { ActionDeckLayout, CardbackSubject } from '$lib/decks/types';
 import { cardLabel } from '$lib/cards/factory';
 import { cardAppearanceCopies, physicalCopies } from '$lib/cards/copy-visuals';
 import type { CardTheme } from '$lib/cards/style';
@@ -21,6 +21,7 @@ import type { Character, HeroCharacterCard } from '$lib/characters/types';
 import { CARD_FORMATS } from '$lib/renderer/geometry';
 import { cardbackForDeck, findDeck } from '$lib/sets/queries';
 import {
+  actionLayoutForCard,
   characterForCard,
   initiativeSubjectForCard,
   outline,
@@ -49,6 +50,7 @@ export interface PrintItem {
   /** Which of `statCard`'s identities. Absent draws their own. */
   statCardEntry?: HeroCharacterCard | null;
   theme: CardTheme | undefined;
+  actionLayout?: ActionDeckLayout;
   /**
    * The registry this card's `{{custom:…}}` glyphs resolve against.
    *
@@ -124,7 +126,11 @@ const SIZES = {
 
 type SizeName = keyof typeof SIZES;
 
-function sizeFor(card: Card): SizeName {
+function sizeFor(card: Card, layout?: ActionDeckLayout): SizeName {
+  if (card.type === 'action' && layout) {
+    if (layout.size === 'mini') return layout.orientation === 'landscape' ? 'event' : 'initiative';
+    if (layout.orientation === 'landscape') return 'rulesLandscape';
+  }
   if (card.type === 'rules' && card.landscape) return 'rulesLandscape';
   if (card.type === 'initiative') return 'initiative';
   if (card.type === 'event') return 'event';
@@ -215,6 +221,7 @@ function planPairings(
       character,
       cardback: null,
       theme,
+      actionLayout: actionLayoutForCard(set, card),
       side: 'front',
       initiativeSubject: initiativeSubjectForCard(set, card)
     };
@@ -274,7 +281,7 @@ function planPairings(
           const pairing = pairingFor(card, entry.character);
           pairing.front = { ...pairing.front, copy, key: `${pairing.front.key}:copy:${copy}` };
           if (pairing.back) pairing.back = { ...pairing.back, copy, key: `${pairing.back.key}:copy:${copy}` };
-          add(sizeFor(card), pairing, 1);
+          add(sizeFor(card, pairing.front.actionLayout), pairing, 1);
         }
       }
     }
@@ -303,7 +310,7 @@ function planPairings(
           const pairing = pairingFor(card, character);
           pairing.front = { ...pairing.front, copy, key: `${pairing.front.key}:copy:${copy}` };
           if (pairing.back) pairing.back = { ...pairing.back, copy, key: `${pairing.back.key}:copy:${copy}` };
-          add(sizeFor(card), pairing, 1);
+          add(sizeFor(card, pairing.front.actionLayout), pairing, 1);
         }
       }
     }
@@ -444,11 +451,14 @@ function paginate(
     if (pairings.length === 0) continue;
 
     const sizeMm = SIZES[size];
+    const label = size !== 'poker' && pairings.some(({ front }) => front.card?.type === 'action')
+      ? `${sizeMm.width} × ${sizeMm.height} mm cards`
+      : SIZE_LABELS[size];
     const grid = gridFor(options.paper, sizeMm);
 
     if (grid.perPage === 0) {
       warnings.push(
-        `${SIZE_LABELS[size]} are ${sizeMm.width} × ${sizeMm.height} mm and will not fit on this paper with a 10 mm margin.`
+        `${label} will not fit on this paper with a 10 mm margin.`
       );
       continue;
     }
@@ -463,7 +473,7 @@ function paginate(
 
       pages.push({
         key: `${size}-${sheet}-front`,
-        label: `${SIZE_LABELS[size]} — sheet ${sheet + 1} of ${sheets}`,
+        label: `${label} — sheet ${sheet + 1} of ${sheets}`,
         sizeMm,
         grid,
         cells: pad(slice.map((pairing) => pairing.front)),
@@ -478,7 +488,7 @@ function paginate(
 
       pages.push({
         key: `${size}-${sheet}-back`,
-        label: `${SIZE_LABELS[size]} — sheet ${sheet + 1} of ${sheets}, reverse`,
+        label: `${label} — sheet ${sheet + 1} of ${sheets}, reverse`,
         sizeMm,
         grid,
         cells: mirror(backs, grid.columns),

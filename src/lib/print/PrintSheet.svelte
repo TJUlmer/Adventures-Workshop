@@ -99,6 +99,7 @@
                symbol id means something only inside the set it came from. -->
           <CardRenderer
             card={cell.card}
+            actionLayout={cell.actionLayout}
             copy={cell.copy}
             character={cell.character}
             cardback={cell.cardback}

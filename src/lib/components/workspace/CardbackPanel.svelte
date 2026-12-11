@@ -5,6 +5,7 @@
   import type { CardbackDesign } from '$lib/characters/types';
   import { createCardback, characterLabel } from '$lib/characters/factory';
   import { hasArtwork } from '$lib/core/artwork';
+  import { cardbackFormat } from '$lib/decks/factory';
   import { readArtworkFile } from '$lib/core/image-import';
   import ImageLinkButton from './ImageLinkButton.svelte';
   import { createOperationGuard } from '$lib/interaction/operation-guard';
@@ -17,6 +18,7 @@
 
   let { target }: { target: CardbackTarget } = $props();
   const character = $derived(workshop.cardbackSubjectFor(target));
+  const format = $derived(character ? cardbackFormat(character) : null);
   const back = $derived(character?.cardback ?? createCardback('minion'));
   const defaults = $derived(workshop.cardbackParentFor(target));
   const deck = $derived(target.entity === 'deck' ? findDeck(workshop.adventure, target.id) : null);
@@ -136,6 +138,7 @@
   operationKey={`${target.entity}:${target.id}:cardback:replacement`}
   hint="A finished back, used instead of composing one."
   replaces="Replaces the entire card back, template included."
+  landscape={format !== null && format.mm.width > format.mm.height}
   onpick={replacementPicker(target)}
   ontoggle={(useReplacement) =>
     editBack('useReplacement', (design) => (design.useReplacement = useReplacement))}

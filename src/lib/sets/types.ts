@@ -509,7 +509,8 @@ export type SetId = Id<'Set'>;
 /** v83 stores the master map switch independently of individual boards. */
 /** v84 adds defense and versatile variants for bonus combat effects. */
 /** v85 adds rich-text special abilities on hero character cards. */
-export const SET_SCHEMA_VERSION = 85;
+/** v86 adds per-deck action layouts and illustrated card text. */
+export const SET_SCHEMA_VERSION = 86;
 
 /**
  * What a set is for.

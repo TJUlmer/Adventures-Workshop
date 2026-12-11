@@ -117,7 +117,8 @@ import { navigation } from './navigation.svelte';
 import type { SetPage } from './navigation.svelte';
 import { cardEditorView } from './card-editor-view.svelte';
 import { characterEditorView } from './character-editor-view.svelte';
-import type { CardbackSubject, Deck, DeckId, DeckKind } from '$lib/decks/types';
+import type { ActionDeckLayout, CardbackSubject, Deck, DeckId, DeckKind } from '$lib/decks/types';
+import { supportsDeckLayout } from '$lib/cards/presentation';
 import { createEmptySet } from '$lib/sets/factory';
 import {
   cardsForCharacter,
@@ -1341,6 +1342,14 @@ export class WorkshopStore {
     this.adventure.decks.push(deck);
     this.touch();
     return deck;
+  }
+
+  setDeckLayout(id: DeckId, patch: ActionDeckLayout): void {
+    const deck = findDeck(this.adventure, id);
+    if (!deck || !supportsDeckLayout(deck)) return;
+    deck.layout = { ...deck.layout, ...patch };
+    deck.updatedAt = now();
+    this.touch();
   }
 
   /**

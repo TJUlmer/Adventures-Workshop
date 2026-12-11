@@ -14,7 +14,7 @@
  */
 import type { AdventureSet } from '$lib/sets/types';
 import { appearanceCopyFor } from '$lib/cards/copy-visuals';
-import { initiativeSubjectForCard, resolveStyleForCard } from '$lib/sets/queries';
+import { actionLayoutForCard, initiativeSubjectForCard, resolveStyleForCard } from '$lib/sets/queries';
 import { cardbackFormat } from '$lib/decks/factory';
 import { trimBox } from '$lib/renderer/geometry';
 import type { Photograph } from './card-stage';
@@ -231,6 +231,7 @@ export async function renderDeckSheets(
         statCard: planned.statCard ?? null,
         statCardEntry: planned.statCardEntry ?? null,
         theme: planned.card ? resolveStyleForCard(context.set, planned.card) : undefined,
+        actionLayout: planned.card ? actionLayoutForCard(context.set, planned.card) : undefined,
         initiativeSubject: planned.card
           ? initiativeSubjectForCard(context.set, planned.card)
           : null,

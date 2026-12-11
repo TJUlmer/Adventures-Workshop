@@ -30,6 +30,10 @@ export interface CardFormat {
   readonly label: string;
 }
 
+/** Layout proportions for the new side-by-side faces. */
+export const LANDSCAPE_ACTION_ART_SHARE = 0.44;
+export const ILLUSTRATED_TEXT = { artShare: 0.34, inset: 0.033, divider: 0.011 } as const;
+
 export const CARD_FORMATS = {
   /** Standard poker. */
   action: { mm: { width: 63, height: 88 }, bleed: { width: 1632, height: 2222 }, label: '63 × 88 mm' },

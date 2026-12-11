@@ -77,6 +77,10 @@ export const PROSE_SURFACES = [
   'bodyInk'
 ] as const satisfies readonly (keyof CardTheme)[];
 
+export const ILLUSTRATED_SURFACES = [
+  'frame', 'body', 'headerInk', 'bodyInk', 'divider'
+] as const satisfies readonly (keyof CardTheme)[];
+
 /**
  * Event cards, which print two faces: a heading panel over a copy band on the
  * front, and a bordered field on the reverse.

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { physicalCopies } from '$lib/cards/copy-visuals';
   import CardRenderer from '$lib/renderer/CardRenderer.svelte';
-  import { characterForCard, resolveStyleForCard } from '$lib/sets/queries';
+  import { actionLayoutForCard, characterForCard, resolveStyleForCard } from '$lib/sets/queries';
   import { workshop } from '$lib/state/workshop.svelte';
   import { Button, Field, NumberInput } from '$lib/ui';
   const card = $derived(workshop.selectedCard);
@@ -47,7 +47,9 @@
         {#each physicalCopies(card) as copy (copy)}
           <button type="button" aria-label={`Keep copy ${copy} of ${card.quantity}`} aria-pressed={keep.has(copy)} class:selected={keep.has(copy)}
             disabled={!keep.has(copy) && keep.size>=requested} onclick={() => toggle(copy)}>
-            <div><CardRenderer {card} {copy} character={characterForCard(workshop.adventure,card)} theme={resolveStyleForCard(workshop.adventure,card)} customSymbols={workshop.adventure.customSymbols}/></div>
+            <div><CardRenderer {card} {copy} character={characterForCard(workshop.adventure, card)}
+              theme={resolveStyleForCard(workshop.adventure, card)} actionLayout={actionLayoutForCard(workshop.adventure, card)}
+              customSymbols={workshop.adventure.customSymbols}/></div>
             Copy {copy}
           </button>
         {/each}

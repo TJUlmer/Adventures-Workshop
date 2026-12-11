@@ -145,6 +145,7 @@ function renderFingerprint(
       statCard: dependencyFingerprint(renderJob.stage.statCard, cache),
       statCardEntry: dependencyFingerprint(renderJob.stage.statCardEntry, cache),
       theme: dependencyFingerprint(renderJob.stage.theme, cache),
+      ...(renderJob.stage.actionLayout ? { actionLayout: renderJob.stage.actionLayout } : {}),
       side: renderJob.stage.side,
       initiativeSubject: renderJob.stage.initiativeSubject,
       customSymbols: dependencyFingerprint(renderJob.stage.customSymbols, cache)

@@ -22,7 +22,7 @@
   import { cardArtworkLayerView } from '$lib/state/card-artwork-layer-view.svelte';
   import { cardEditorView } from '$lib/state/card-editor-view.svelte';
   import { characterEditorView } from '$lib/state/character-editor-view.svelte';
-  import { findDeck, initiativeSubjectForCard } from '$lib/sets/queries';
+  import { actionLayoutForCard, findDeck, initiativeSubjectForCard } from '$lib/sets/queries';
   import { workshop } from '$lib/state/workshop.svelte';
   import { Button, EmptyState, Icon } from '$lib/ui';
   import ArtworkTransformOverlay from './ArtworkTransformOverlay.svelte';
@@ -100,6 +100,7 @@
     card ? initiativeSubjectForCard(workshop.adventure, card) : null
   );
   const deck = $derived(card ? findDeck(workshop.adventure, card.deckId) : null);
+  const actionLayout = $derived(card ? actionLayoutForCard(workshop.adventure, card) : undefined);
   const meta = $derived(card ? CARD_TYPE_META[card.type] : null);
   const selectedArtworkLayer = $derived.by(() => {
     if (
@@ -208,7 +209,7 @@
    */
   const format = $derived.by((): CardFormat | null => {
     if (cardback) return cardback.role === 'hero' ? CARD_FORMATS.action : CARD_FORMATS.cardback;
-    return card ? formatForCard(card) : null;
+    return card ? formatForCard(card, actionLayout) : null;
   });
 
   /**
@@ -262,7 +263,7 @@
     try {
       if (card) {
         const copy = selectedCopy;
-        const result = await renderCardImage(plate, card, { bleed });
+        const result = await renderCardImage(plate, card, { bleed }, format ?? undefined);
         if (copy > 0) result.filename = result.filename.replace(/\.png$/i, `-copy-${copy}.png`);
         saveExport(result);
       } else if (statCard && format) {
@@ -419,6 +420,7 @@
           <CardRenderer
             {card}
             copy={selectedCopy}
+            {actionLayout}
             {cardback}
             character={owner}
             {theme}
@@ -426,7 +428,7 @@
             options={{ showBleed: bleeding, showGuides: showGuides && bleeding }}
             customSymbols={workshop.adventure.customSymbols}
           />
-          {#if card?.type === 'action'}
+          {#if card?.type === 'action' && actionLayout?.template !== 'illustrated'}
             <PreviewFieldOverlay
               cardId={card.id}
               {zoom}

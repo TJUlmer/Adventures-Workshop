@@ -13,6 +13,7 @@ import { hasArtwork } from '$lib/core/artwork';
 import type { FigureKind } from '$lib/figures/types';
 import { richTextIsEmpty } from '$lib/text/rich-text';
 import { usesAutomaticBoxArt } from './box-art';
+import { actionLayoutForCard } from './queries';
 import type { AdventureSet } from './types';
 
 export type IssueSeverity = 'blocker' | 'gap' | 'polish';
@@ -184,7 +185,10 @@ export function assessSet(set: AdventureSet): SetHealth {
 
   const emptyText = set.cards.filter((card) => {
     // Combat values alone can be the complete rules of an action card.
-    if (card.type === 'action') return false;
+    if (card.type === 'action') {
+      return actionLayoutForCard(set, card)?.template === 'illustrated' &&
+        !(card.useReplacement && hasArtwork(card.replacement)) && richTextIsEmpty(card.illustratedBody ?? '');
+    }
     if (card.type === 'initiative') return !card.rightNow.trim() && !card.endOfRound.trim();
     return richTextIsEmpty(card.body);
   });

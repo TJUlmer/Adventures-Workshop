@@ -298,6 +298,8 @@ export interface CardArtworkLayer {
 
 /** A villain, minion or hero action card. */
 export interface ActionCard extends CardCommon {
+  /** Rich body copy for the Illustrated Text layout, kept independently of combat effects. */
+  illustratedBody?: string;
   type: 'action';
   copyVisuals: CardCopyVisual[];
   /** Optional full-card overlays used for border breaks and foreground details. */

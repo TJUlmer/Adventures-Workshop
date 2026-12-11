@@ -18,6 +18,20 @@ export type DeckId = Id<'Deck'>;
 export const DECK_KINDS = ['action', 'initiative', 'rules', 'event', 'special'] as const;
 export type DeckKind = (typeof DECK_KINDS)[number];
 
+export const ACTION_DECK_TEMPLATES = [
+  { value: 'hero', label: 'Hero Action' },
+  { value: 'opponent', label: 'Villain/Minion Action' },
+  { value: 'illustrated', label: 'Illustrated Text' }
+] as const;
+
+export type ActionDeckTemplate = (typeof ACTION_DECK_TEMPLATES)[number]['value'];
+
+export interface ActionDeckLayout {
+  template?: ActionDeckTemplate;
+  orientation?: 'portrait' | 'landscape';
+  size?: 'standard' | 'mini';
+}
+
 export interface Deck {
   readonly id: DeckId;
   name: string;
@@ -31,6 +45,8 @@ export interface Deck {
   /** Sparse overrides: absent fields continue following the character or set. */
   style?: CardStyleOverride;
   cardback?: Partial<CardbackDesign>;
+  /** Absent settings follow the original format and the owner's template. */
+  layout?: ActionDeckLayout;
   /** Author-only. Never printed. */
   notes: string;
   readonly createdAt: IsoDateTime;

@@ -319,7 +319,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         text:
-          'This is where it earns its keep while you work: the left sidebar lists a character\'s decks separately, each with its own card count.',
+          'Select the deck in Contents and use Details to choose a template, orientation and card size. Illustrated Text gives each card a title, an artwork panel and a rich-text body.',
         shot: 'adding-multiple-decks/03-sidebar.webp',
         alt: 'The sidebar under The Huntsman, showing Action deck and Supplies as two separate, separately-counted groups.',
         hotspots: [

@@ -9,20 +9,15 @@
  */
 import type { Card } from '$lib/cards/types';
 import { cardLabel } from '$lib/cards/factory';
-import { CARD_FORMATS, THREAT_TRACK, trimBox } from '$lib/renderer/geometry';
+import { formatForCard } from '$lib/cards/presentation';
+import { THREAT_TRACK, trimBox } from '$lib/renderer/geometry';
 import type { CardFormat } from '$lib/renderer/geometry';
 import { fitScaleWidth } from '$lib/renderer/fit-text';
 import { tick } from 'svelte';
 import { slugify } from './json';
 import type { ExportResult } from './types';
 
-export function formatForCard(card: Card): CardFormat {
-  if (card.type === 'initiative') return CARD_FORMATS.initiative;
-  if (card.type === 'rules' && card.landscape) return CARD_FORMATS.rulesLandscape;
-  if (card.type === 'rules') return CARD_FORMATS.rules;
-  if (card.type === 'event') return CARD_FORMATS.event;
-  return CARD_FORMATS.action;
-}
+export { formatForCard };
 
 const dataUrlCache = new Map<string, string>();
 const flattenedWebpCache = new Map<string, string>();
@@ -661,9 +656,10 @@ export async function renderMapImage(
 export async function renderCardImage(
   plate: HTMLElement,
   card: Card,
-  options: CardImageOptions
+  options: CardImageOptions,
+  format = formatForCard(card)
 ): Promise<ExportResult> {
-  const blob = await renderPlateImage(plate, formatForCard(card), options);
+  const blob = await renderPlateImage(plate, format, options);
   const suffix = options.bleed ? '-bleed' : '';
   return {
     filename: `${slugify(cardLabel(card), 'card')}${suffix}.png`,

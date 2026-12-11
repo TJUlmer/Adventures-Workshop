@@ -23,6 +23,7 @@
  * `exports-folder.ts` for where they get one.
  */
 import { cardLabel } from '$lib/cards/factory';
+import { formatForCard, supportsDeckLayout } from '$lib/cards/presentation';
 import { physicalCopies } from '$lib/cards/copy-visuals';
 import type { Card, CardType } from '$lib/cards/types';
 import { CARD_TYPE_META } from '$lib/cards/types';
@@ -32,9 +33,9 @@ import { richTextToPlain } from '$lib/text/rich-text';
 import { CARD_FORMATS, THREAT_TRACK } from '$lib/renderer/geometry';
 import type { CardFormat } from '$lib/renderer/geometry';
 import { TEMPLATE_ASSETS } from '$lib/renderer/assets';
-import { getVillain, outline, cardbackForDeck, deckOwner } from '$lib/sets/queries';
+import { getVillain, outline, cardbackForDeck, deckOwner, resolveDeckCardback } from '$lib/sets/queries';
 import { deckLabel, hasDeckBackOverride } from '$lib/decks/factory';
-import type { CardbackSubject, Deck } from '$lib/decks/types';
+import type { ActionDeckTemplate, CardbackSubject, Deck } from '$lib/decks/types';
 import type { AdventureSet, DeckEntry } from '$lib/sets/types';
 import { threatTotal } from '$lib/threat/types';
 import { slugify } from './json';
@@ -67,6 +68,7 @@ export type TtsBack =
 
 export interface TtsCardPlan {
   readonly copy?: number;
+  readonly template?: ActionDeckTemplate;
   /**
    * The card to draw, or `null` for a face that is not one.
    *
@@ -100,9 +102,9 @@ export interface TtsDeckPlan {
  * Cards expanded by quantity, because TTS decks hold physical cards — a card
  * with `quantity: 3` is three entries, not one with a count.
  */
-function expand(cards: readonly Card[], character: Character | null): TtsCardPlan[] {
+function expand(cards: readonly Card[], character: Character | null, template?: ActionDeckTemplate): TtsCardPlan[] {
   return cards.flatMap((card) =>
-    physicalCopies(card).map((copy) => ({ card, character, copy }))
+    physicalCopies(card).map((copy) => ({ card, character, copy, template }))
   );
 }
 
@@ -116,14 +118,6 @@ type PileKey = CardType | 'rules-landscape';
 function pileKeyFor(card: Card): PileKey {
   if (card.type === 'rules' && card.landscape) return 'rules-landscape';
   return card.type;
-}
-
-function formatFor(key: PileKey): CardFormat {
-  if (key === 'rules-landscape') return CARD_FORMATS.rulesLandscape;
-  if (key === 'initiative') return CARD_FORMATS.initiative;
-  if (key === 'rules') return CARD_FORMATS.rules;
-  if (key === 'event') return CARD_FORMATS.event;
-  return CARD_FORMATS.action;
 }
 
 function pileLabel(key: PileKey): string {
@@ -152,7 +146,9 @@ function backFor(set: AdventureSet, type: CardType, character: Character | null,
   }
 
   const owner = character ?? getVillain(set);
-  return owner ? { kind: 'character', character: owner } : { kind: 'plain' };
+  return owner
+    ? { kind: 'character', character: type === 'action' && deck.layout ? resolveDeckCardback(set, deck, card) : owner }
+    : { kind: 'plain' };
 }
 
 function uniqueId(taken: Set<string>, name: string, fallback: string): string {
@@ -184,30 +180,33 @@ interface Bucket {
 function plansFor(set: AdventureSet, bucket: Bucket, taken: Set<string>): TtsDeckPlan[] {
   const splitActionDecks = bucket.character !== null &&
     bucket.entries.filter((entry) => entry.cards.some((card) => card.type === 'action')).length > 1;
-  const groups = new Map<string, { key: PileKey; cards: TtsCardPlan[]; back: TtsBack; name: string | null }>();
+  const groups = new Map<string, { key: PileKey; format: CardFormat; cards: TtsCardPlan[]; back: TtsBack; name: string | null }>();
   for (const entry of bucket.entries) {
     const owner = deckOwner(set, entry.deck) ?? bucket.character;
-    for (const planned of expand(entry.cards, owner)) {
+    const layout = supportsDeckLayout(entry.deck) ? entry.deck.layout : undefined;
+    for (const planned of expand(entry.cards, owner, layout?.template)) {
       if (!planned.card) continue;
       const key = pileKeyFor(planned.card);
       // A custom back also needs its own group, regardless of who owns the deck.
-      const separateDeck = (key === 'action' && splitActionDecks) || hasDeckBackOverride(entry.deck);
+      const separateDeck = (key === 'action' && (splitActionDecks || (!owner && layout))) ||
+        hasDeckBackOverride(entry.deck);
       const groupKey = separateDeck
         ? `${key}:deck:${entry.deck.id}`
         : `${key}:owner:${entry.deck.ownerId ?? 'set'}`;
       let group = groups.get(groupKey);
       if (!group) {
-        group = { key, cards: [], back: backFor(set, planned.card.type, owner, entry.deck, planned.card),
+        group = { key, format: formatForCard(planned.card, layout), cards: [],
+          back: backFor(set, planned.card.type, owner, entry.deck, planned.card),
           name: separateDeck ? deckLabel(entry.deck) : null };
         groups.set(groupKey, group);
       }
       group.cards.push(planned);
     }
   }
-  return [...groups.values()].map(({ key, cards, back, name: deckName }) => {
+  return [...groups.values()].map(({ key, format, cards, back, name: deckName }) => {
     const name = deckName ? `${bucket.label} — ${deckName}` : groups.size > 1 ? `${bucket.label} — ${pileLabel(key)}` : bucket.label;
     return { id: uniqueId(taken, name, bucket.fallbackId), nickname: name,
-      description: bucket.character?.subtitle ?? '', format: formatFor(key), cards, back };
+      description: bucket.character?.subtitle ?? '', format, cards, back };
   });
 }
 
@@ -476,7 +475,9 @@ function cardName(plan: TtsCardPlan): { nickname: string; description: string } 
       description: 'Reference card — keep it face up in front of you.'
     };
   }
-  return { nickname: cardLabel(plan.card), description: describe(plan.card) };
+  const description = plan.card.type === 'action' && plan.template === 'illustrated'
+    ? richTextToPlain(plan.card.illustratedBody ?? '') : describe(plan.card);
+  return { nickname: cardLabel(plan.card), description };
 }
 
 function customDeck(sheet: TtsSheet): object {

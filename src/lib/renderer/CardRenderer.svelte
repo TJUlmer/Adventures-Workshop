@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cardbackFormat } from '$lib/decks/factory';
-  import type { CardbackSubject } from '$lib/decks/types';
+  import type { ActionDeckLayout, CardbackSubject } from '$lib/decks/types';
+  import { formatForCard, resolveActionLayout } from '$lib/cards/presentation';
   /**
    * The card frame. Establishes the bleed-sized coordinate system and picks the
    * face for the card's template.
@@ -27,6 +28,7 @@
   import { CARD_FORMATS, trimBox } from './geometry';
   import HeroCardbackFace from './HeroCardbackFace.svelte';
   import HeroCharacterCardFace from './HeroCharacterCardFace.svelte';
+  import IllustratedCardFace from './IllustratedCardFace.svelte';
   import InitiativeCardFace from './InitiativeCardFace.svelte';
   import RulesCardFace from './RulesCardFace.svelte';
   import type { CardRenderOptions } from './types';
@@ -57,6 +59,7 @@
     statCardEntry?: HeroCharacterCard | null;
     /** Fully resolved look. Falls back to the stock template. */
     theme?: CardTheme;
+    actionLayout?: ActionDeckLayout;
     /** Which face of a two-sided card to draw. Only event cards have both. */
     side?: 'front' | 'back';
     /** Assigned figure name for an initiative card whose saved subject is empty. */
@@ -74,6 +77,7 @@
     statCard = null,
     statCardEntry = null,
     theme,
+    actionLayout,
     side = 'front',
     initiativeSubject = null,
     options,
@@ -83,6 +87,7 @@
   const card = $derived(sourceCard ? resolveCardCopy(sourceCard, copy) : null);
 
   const settings = $derived({ ...DEFAULT_RENDER_OPTIONS, ...options });
+  const layout = $derived(resolveActionLayout(actionLayout, character?.role));
 
   /*
    * Printer-friendly is one more layer on the cascade, applied last. It sits
@@ -90,7 +95,8 @@
    * the document changes and switching it off returns the design untouched.
    */
   const look = $derived.by(() => {
-    const resolved = mergeCardStyle(theme ?? stockTheme(card?.type, character?.role), copyStyleFor(sourceCard, copy));
+    const role = card?.type === 'action' ? (layout.template === 'hero' ? 'hero' : undefined) : character?.role;
+    const resolved = mergeCardStyle(theme ?? stockTheme(card?.type, role), copyStyleFor(sourceCard, copy));
     return settings.printerFriendly ? mergeCardStyle(resolved, MONO_LAYER) : resolved;
   });
 
@@ -126,11 +132,7 @@
     if (cardback) return cardbackFormat(cardback);
     // The same 63×88mm sheet as an action card — see `CHARACTER_CARD`.
     if (statCard) return CARD_FORMATS.action;
-    if (card?.type === 'initiative') return CARD_FORMATS.initiative;
-    if (card?.type === 'rules' && card.landscape) return CARD_FORMATS.rulesLandscape;
-    if (card?.type === 'rules') return CARD_FORMATS.rules;
-    if (card?.type === 'event') return CARD_FORMATS.event;
-    return CARD_FORMATS.action;
+    return card ? formatForCard(card, actionLayout) : CARD_FORMATS.action;
   });
 
   const frame = $derived(format.bleed);
@@ -350,6 +352,7 @@
     class="plate"
     class:printer-friendly={settings.printerFriendly}
     style:--plate-aspect="{frame.width} / {frame.height}"
+    style:--card-short="{Math.min(frame.width, frame.height) / frame.width * 100}cqw"
     style:--trim-x="{((trim.x / frame.width) * 100).toFixed(4)}%"
     style:--trim-y="{((trim.y / frame.height) * 100).toFixed(4)}%"
     style:width={view.width}
@@ -400,7 +403,12 @@
     {:else}
       <article class="face" aria-label={cardLabel(card)}>
         {#if card.type === 'action'}
-          <ActionCardFace {card} {character} theme={look} {customSymbols} />
+          {#if layout.template === 'illustrated'}
+            <IllustratedCardFace {card} theme={look} {customSymbols} ownerName={character?.name ?? ''} />
+          {:else}
+            <ActionCardFace {card} {character} theme={look} {customSymbols}
+              isHero={layout.template === 'hero'} landscape={layout.orientation === 'landscape'} />
+          {/if}
         {:else if card.type === 'initiative'}
           <InitiativeCardFace {card} theme={look} subjectFallback={initiativeSubject} {customSymbols} />
         {:else if card.type === 'event'}

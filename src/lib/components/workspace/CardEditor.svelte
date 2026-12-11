@@ -12,12 +12,14 @@
    */
   import { tick } from 'svelte';
   import { cardLabel } from '$lib/cards/factory';
+  import { actionArtworkAspect, formatForCard, resolveActionLayout } from '$lib/cards/presentation';
   import { cardEditTargetForAddress } from '$lib/cards/edit-targets';
   import type { CardTheme } from '$lib/cards/style';
   import type { StyleOrigin } from '$lib/cards/theme';
   import {
     ACTION_SURFACES,
     EVENT_SURFACES,
+    ILLUSTRATED_SURFACES,
     PROSE_SURFACES,
     STYLE_ORIGIN_LABELS
   } from '$lib/cards/theme';
@@ -30,8 +32,7 @@
   import type { Card, CardId } from '$lib/cards/types';
   import { CARD_TYPE_META } from '$lib/cards/types';
   import { hasArtwork } from '$lib/core/artwork';
-  import { ART_WINDOW, HERO_ART_WINDOW_HEIGHT } from '$lib/renderer/geometry';
-  import { characterForCard, resolveStyleForCard, styleOriginForCard } from '$lib/sets/queries';
+  import { actionLayoutForCard, characterForCard, resolveStyleForCard, styleOriginForCard } from '$lib/sets/queries';
   import { cardEditorView } from '$lib/state/card-editor-view.svelte';
   import type { CardContentTab } from '$lib/state/card-editor-view.svelte';
   import { workshop } from '$lib/state/workshop.svelte';
@@ -62,17 +63,14 @@
   /** Read from the store rather than taken as a prop — see Workspace.svelte. */
   const card = $derived(workshop.selectedCard);
 
-  /**
-   * A hero's action card keeps its art window a different height than a
-   * villain's or a minion's — the divider sits lower, at `HERO_DIVIDER_Y`
-   * rather than `DIVIDER.y` (see `ActionCardFace`'s own `isHero` branch) — so
-   * the Placement drag preview needs its own aspect ratio to match, rather
-   * than `ArtworkPanel`'s default (`ART_WINDOW`'s own 1346×1061, correct only
-   * for the shorter, non-hero window).
-   */
-  const isHeroCard = $derived(
-    card?.type === 'action' && characterForCard(workshop.adventure, card)?.role === 'hero'
-  );
+  const actionLayout = $derived(card?.type === 'action' ? resolveActionLayout(
+    actionLayoutForCard(workshop.adventure, card), characterForCard(workshop.adventure, card)?.role
+  ) : undefined);
+  const illustrated = $derived(actionLayout?.template === 'illustrated');
+  const format = $derived(card ? formatForCard(card, actionLayout) : null);
+  const landscape = $derived(format !== null && format.mm.width > format.mm.height);
+  const surfaces = $derived(card ? (illustrated ? ILLUSTRATED_SURFACES : SURFACES[card.type]) : undefined);
+  const artworkAspect = $derived(actionLayout ? actionArtworkAspect(actionLayout) : undefined);
 
   let body = $state<HTMLDivElement | null>(null);
   let handledTargetRevision = 0;
@@ -235,7 +233,7 @@
         operationKey={`card:${card.id}:replacement:front`}
         hint="A finished card, used instead of composing one."
         replaces="Replaces the whole face, template and all."
-        landscape={card.type === 'event'}
+        {landscape}
         onpick={frontReplacementPicker(card.id)}
         ontoggle={(useReplacement) =>
           workshop.editCard(card.id, (next) => (next.useReplacement = useReplacement))}
@@ -313,9 +311,10 @@
               styleTarget={{ entity: 'card', id: card.id }}
               resolved={resolvedTheme}
               bedOrigin={originFor('artBackground')}
-              aspect={isHeroCard ? ART_WINDOW.width / HERO_ART_WINDOW_HEIGHT : undefined}
+              aspect={artworkAspect}
             />
           </Section>
+          {#if !illustrated}
           <Section
             title="Border breaks"
             description="Layer transparent images over the composed card and position each independently."
@@ -332,6 +331,7 @@
               <ArtworkLayersPanel {card} />
             {/if}
           </Section>
+          {/if}
         {:else if card.type === 'event'}
           <!--
             The event heading is the card's one piece of display type, and the
@@ -367,13 +367,13 @@
             resolved={resolvedTheme}
             {originFor}
             show={['colour']}
-            surfaces={SURFACES[card.type]}
+            {surfaces}
           />
         </Section>
 
         <Section
           title="Pattern & texture"
-          description={card.type === 'action'
+          description={card.type === 'action' && !illustrated
             ? 'Separate patterns for the body and name ribbon, plus a finish for the card.'
             : 'Body patterns and a finish for the printed card.'}
         >
@@ -382,7 +382,7 @@
             resolved={resolvedTheme}
             {originFor}
             show={['pattern', 'texture']}
-            surfaces={SURFACES[card.type]}
+            {surfaces}
           />
         </Section>
       {/if}

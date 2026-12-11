@@ -18,6 +18,7 @@ import type { CardFormat } from '$lib/renderer/geometry';
 import {
   characterForCard,
   cardbackForDeck,
+  actionLayoutForCard,
   resolveDeckCardback,
   initiativeSubjectForCard,
   outline,
@@ -224,8 +225,9 @@ export function cardPngRenderJob(
   set: AdventureSet,
   job: CardPngJob
 ): { stage: StageJob; format: CardFormat } {
+  const actionLayout = job.card ? actionLayoutForCard(set, job.card) : undefined;
   const format = job.card
-    ? formatForCard(job.card)
+    ? formatForCard(job.card, actionLayout)
     : job.statCard
       ? CARD_FORMATS.action
       : job.cardback ? cardbackFormat(job.cardback) : CARD_FORMATS.cardback;
@@ -239,6 +241,7 @@ export function cardPngRenderJob(
       statCard: job.statCard ?? null,
       statCardEntry: job.statCardEntry ?? null,
       theme: job.card ? resolveStyleForCard(set, job.card) : undefined,
+      actionLayout,
       side: job.side ?? 'front',
       initiativeSubject: job.card ? initiativeSubjectForCard(set, job.card) : null,
       customSymbols: set.customSymbols

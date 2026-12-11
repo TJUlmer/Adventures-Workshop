@@ -92,7 +92,8 @@ import type {
 import type { Artwork } from '$lib/core/artwork';
 import { createArtwork, DEFAULT_TRANSFORM } from '$lib/core/artwork';
 import { createDeck } from '$lib/decks/factory';
-import type { DeckId } from '$lib/decks/types';
+import { ACTION_DECK_TEMPLATES } from '$lib/decks/types';
+import type { ActionDeckLayout, DeckId } from '$lib/decks/types';
 import type { DialRange, Figure, ModelFile, TokenBuild } from '$lib/figures/types';
 import { createDialRange, createFigure, createTokenBuild, FIGURE_KINDS } from '$lib/figures/types';
 import { MAX_POLYGON_SIDES, MIN_POLYGON_SIDES, TOKEN_SHAPES } from '$lib/models/token';
@@ -1090,6 +1091,9 @@ function normalizeCard(value: unknown): Card | null {
         copyVisuals: cardCopyVisuals(raw['copyVisuals'], common.quantity),
         ...artworkState,
         title: str(raw['title']),
+        ...(typeof raw['illustratedBody'] === 'string' && raw['illustratedBody']
+          ? { illustratedBody: raw['illustratedBody'] }
+          : {}),
         attack: nullableNum(raw['attack'], 2),
         defense: nullableNum(raw['defense'], null),
         boost: nullableNum(raw['boost'], null),
@@ -1248,14 +1252,26 @@ export function normalizeSet(value: AdventureSet): AdventureSet {
 
   const decks: Loose[] = (Array.isArray(raw['decks']) ? raw['decks'] : []).map((entry) => {
     const deck = asRecord(entry);
-    const { style, cardback: back, ...rest } = deck;
+    const { style, cardback: back, layout: rawLayout, ...rest } = deck;
+    const kind = renameLegacyKind(deck['kind']);
+    const layout: ActionDeckLayout = {};
+    if (kind === 'action' || kind === 'special') {
+      const fields = asRecord(rawLayout);
+      const template = ACTION_DECK_TEMPLATES.find((option) => option.value === fields['template']);
+      if (template) layout.template = template.value;
+      if (fields['orientation'] === 'portrait' || fields['orientation'] === 'landscape') {
+        layout.orientation = fields['orientation'];
+      }
+      if (fields['size'] === 'standard' || fields['size'] === 'mini') layout.size = fields['size'];
+    }
     const parsedBack = cardback(back, 'minion');
     const backKeys = Object.keys(parsedBack) as (keyof CardbackDesign)[];
     const overrides = Object.fromEntries(backKeys.filter((key) => asRecord(back)[key] !== undefined)
       .map((key) => [key, parsedBack[key]]));
     return {
       ...rest,
-      kind: renameLegacyKind(deck['kind']),
+      kind,
+      ...(Object.keys(layout).length > 0 ? { layout } : {}),
       ...(style === undefined ? {} : { style: repairStyleOverride(asRecord(style)) }),
       ...(back === undefined ? {} : { cardback: overrides })
     };

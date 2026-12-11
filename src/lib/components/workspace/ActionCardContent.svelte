@@ -8,6 +8,7 @@
    * After Combat order, so the editor never shows a field the card will not use.
    */
   import type { CardTheme } from '$lib/cards/style';
+  import { resolveActionLayout } from '$lib/cards/presentation';
   import type { StyleOrigin } from '$lib/cards/theme';
   import { STYLE_ORIGIN_LABELS } from '$lib/cards/theme';
   import {
@@ -31,10 +32,11 @@
   import type { DeckId } from '$lib/decks/types';
   import { asId } from '$lib/core/id';
   import { CARD_SYMBOL_LABELS, CARD_SYMBOLS } from '$lib/renderer/assets';
-  import { characterForCard, deckOwner, resolveStyleForCard, styleOriginForCard } from '$lib/sets/queries';
+  import { actionLayoutForCard, characterForCard, deckOwner, resolveStyleForCard, styleOriginForCard } from '$lib/sets/queries';
   import { customSymbolLabel } from '$lib/symbols/types';
   import { customSymbolToken, symbolToken } from '$lib/text/tokens';
   import { CARD_EDIT_MARKERS } from '$lib/cards/edit-targets';
+  import { sanitizeRichText } from '$lib/text/rich-text';
   import { workshop } from '$lib/state/workshop.svelte';
   import CardQuantityField from './CardQuantityField.svelte';
   import {
@@ -43,6 +45,7 @@
     FillEditor,
     ColorInput,
     NumberInput,
+    RichTextEditor,
     Section,
     SegmentedControl,
     Select,
@@ -74,13 +77,9 @@
       })
   );
 
-  /**
-   * The character whose deck this card is in — a hero's card prints a ribbon
-   * no other role has, and the only place that is decided is who owns the
-   * deck it sits in.
-   */
   const owner = $derived(characterForCard(workshop.adventure, card));
-  const isHero = $derived(owner?.role === 'hero');
+  const layout = $derived(resolveActionLayout(actionLayoutForCard(workshop.adventure, card), owner?.role));
+  const isHero = $derived(layout.template === 'hero');
 
   /**
    * The resolved card design supplies defaults for each Bonus ability's own
@@ -197,6 +196,35 @@
 {/snippet}
 
 <!-- What the card is called and where it lives: four short fields, two by two. -->
+{#if layout.template === 'illustrated'}
+  <Section title="Card" columns={2} prominentHeading>
+    <FormattedTextField
+      label="Card title"
+      placeholder="Card title"
+      value={card.title}
+      multiline={false}
+      prominent
+      customSymbols={workshop.adventure.customSymbols}
+      onchange={(title) => workshop.editCard(card.id, (next) => {
+        if (next.type === 'action') next.title = title;
+      })}
+    />
+    <CardQuantityField />
+    <Field label="Deck">
+      <Select value={card.deckId as string} options={deckOptions}
+        onchange={(next) => workshop.moveCard(card.id, asId<DeckId>(next))} />
+    </Field>
+  </Section>
+  <Section title="Body" prominentHeading>
+    <RichTextEditor label="Card text" value={sanitizeRichText(card.illustratedBody ?? '')}
+      placeholder="Write the card text…" allowDividers customSymbols={workshop.adventure.customSymbols}
+      onchange={(body) => workshop.editCard(card.id, (next) => {
+        if (next.type !== 'action') return;
+        if (body) next.illustratedBody = body;
+        else delete next.illustratedBody;
+      })} />
+  </Section>
+{:else}
 <Section title="Card" columns={2} prominentHeading>
   {#if isHero}
     <!--
@@ -846,6 +874,8 @@
     {/if}
   </div>
 </Section>
+
+{/if}
 
 <Section title="Notes" description="Working notes. Never printed." prominentHeading>
   <TextArea bind:value={card.notes} rows={2} placeholder="Balance thoughts, references…" />

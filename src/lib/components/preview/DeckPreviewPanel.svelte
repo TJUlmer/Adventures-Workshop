@@ -10,10 +10,14 @@
   const back = $derived(deck ? resolveDeckCardback(workshop.adventure, deck) : null);
   const owner = $derived(deck ? deckOwner(workshop.adventure, deck) : null);
   const theme = $derived(deck ? resolveStyleForDeck(workshop.adventure, deck) : undefined);
+  const showFront = $derived(deckEditorView.tab !== 'cardback');
   const sample = $derived.by(() => {
     if (!deck) return null;
     const card = createCard(deck.kind === 'special' ? 'action' : deck.kind, deck.id);
-    if ('title' in card) card.title = 'Card title';
+    if (card.type === 'action') {
+      card.title = 'Card title';
+      card.illustratedBody = 'Card text appears here.';
+    }
     if ('ability' in card) card.ability.plain = 'Ability text appears here.';
     return card;
   });
@@ -32,15 +36,15 @@
     </header>
     <div class="stage scroll-y">
       <div class="card-slot" style:width={`${zoom * 100}%`}>
-        {#if deckEditorView.tab === 'defaults'}
-          <CardRenderer card={sample} character={owner} {theme} options={{ showBleed: bleed, showGuides: bleed && guides }} customSymbols={workshop.adventure.customSymbols} />
+        {#if showFront}
+          <CardRenderer card={sample} actionLayout={deck.layout} character={owner} {theme} options={{ showBleed: bleed, showGuides: bleed && guides }} customSymbols={workshop.adventure.customSymbols} />
         {:else if ownEventBack}
           <CardRenderer card={sample} side="back" character={owner} {theme} options={{ showBleed: bleed, showGuides: bleed && guides }} />
         {:else}
           <CardRenderer card={null} cardback={back} options={{ showBleed: bleed, showGuides: bleed && guides }} />
         {/if}
       </div>
-      <p>{deckLabel(deck)} — {deckEditorView.tab === 'defaults' ? 'card defaults sample' : 'deck back'}</p>
+      <p>{deckLabel(deck)} — {showFront ? 'Sample card' : 'Deck back'}</p>
       <p class="note">{cardbackFormat(back).label}</p>
     </div>
     <footer><Slider label="Preview size" value={zoom} min={0.4} max={2} step={0.05} onchange={(value) => (zoom = value)} format={(value) => `${Math.round(value * 100)}%`} /></footer>

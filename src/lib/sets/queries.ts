@@ -6,6 +6,7 @@
  * in sync.
  */
 import { deckSize } from '$lib/cards/factory';
+import { formatForCard, formatForType, resolveActionLayout, supportsDeckLayout } from '$lib/cards/presentation';
 import type { CardStyleOverride, CardTheme } from '$lib/cards/style';
 import type { StyleOrigin } from '$lib/cards/theme';
 import { resolveCardTheme, styleOrigin } from '$lib/cards/theme';
@@ -13,10 +14,9 @@ import type { Card, CardId } from '$lib/cards/types';
 import { characterLabel, createCardback } from '$lib/characters/factory';
 import { createArtwork } from '$lib/core/artwork';
 import { deckLabel, hasDeckBackOverride } from '$lib/decks/factory';
-import { CARD_FORMATS } from '$lib/renderer/geometry';
 import { TEMPLATE_ASSETS } from '$lib/renderer/assets';
 import type { CardbackDesign, Character, CharacterId, CharacterRole } from '$lib/characters/types';
-import type { CardbackSubject, Deck, DeckId } from '$lib/decks/types';
+import type { ActionDeckLayout, CardbackSubject, Deck, DeckId } from '$lib/decks/types';
 import type { Figure } from '$lib/figures/types';
 import type { AdventureMap } from '$lib/map/types';
 import type { AdventureSet, CharacterEntry, DeckEntry, SetOutline } from './types';
@@ -229,7 +229,16 @@ export function styleLayersForCard(set: AdventureSet, card: Card): StyleLayers {
 export function resolveStyleForCard(set: AdventureSet, card: Card): CardTheme {
   const layers = styleLayersForCard(set, card);
   const role = characterForCard(set, card)?.role;
-  return resolveCardTheme(layers.set, layers.character, layers.card, card.type, role, layers.deck);
+  const template = actionLayoutForCard(set, card)?.template;
+  return resolveCardTheme(layers.set, layers.character, layers.card, card.type,
+    template === undefined ? role : template === 'hero' ? 'hero' : undefined, layers.deck);
+}
+
+/** Only action faces in a configurable deck can read its layout overrides. */
+export function actionLayoutForCard(set: AdventureSet, card: Card): ActionDeckLayout | undefined {
+  if (card.type !== 'action') return undefined;
+  const deck = findDeck(set, card.deckId);
+  return deck && supportsDeckLayout(deck) ? deck.layout : undefined;
 }
 
 /** Which layer a given style key is currently coming from. */
@@ -247,7 +256,10 @@ export function styleOriginForCard(
 export function resolveStyleForDeck(set: AdventureSet, deck: Deck, includeDeck = true): CardTheme {
   const owner = deckOwner(set, deck);
   const type = deck.kind === 'special' ? 'action' : deck.kind;
-  return resolveCardTheme(set.style, owner?.style ?? null, null, type, owner?.role, includeDeck ? deck.style ?? null : null);
+  const role = type === 'action'
+    ? (resolveActionLayout(deck.layout, owner?.role).template === 'hero' ? 'hero' : undefined)
+    : owner?.role;
+  return resolveCardTheme(set.style, owner?.style ?? null, null, type, role, includeDeck ? deck.style ?? null : null);
 }
 
 export function inheritedDeckBack(set: AdventureSet, deck: Deck): CardbackDesign {
@@ -269,10 +281,8 @@ export function inheritedDeckBack(set: AdventureSet, deck: Deck): CardbackDesign
 export function resolveDeckCardback(set: AdventureSet, deck: Deck, card?: Card): CardbackSubject {
   const owner = deckOwner(set, deck);
   const type = card?.type ?? (deck.kind === 'special' ? 'action' : deck.kind);
-  const format = type === 'initiative' ? CARD_FORMATS.initiative
-    : type === 'event' ? CARD_FORMATS.event
-    : type === 'rules' ? (card?.type === 'rules' && card.landscape ? CARD_FORMATS.rulesLandscape : CARD_FORMATS.rules)
-    : CARD_FORMATS.action;
+  const layout = supportsDeckLayout(deck) ? deck.layout : undefined;
+  const format = card ? formatForCard(card, layout) : formatForType(type, false, layout);
   return {
     id: deck.id,
     deckName: deckLabel(deck),

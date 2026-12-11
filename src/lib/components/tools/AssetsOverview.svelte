@@ -37,7 +37,7 @@
   import type { CardPreviewManifest } from '$lib/cloud/card-previews';
   import { renderMeshSnapshot } from '$lib/models/snapshot';
   import { CardRenderer, MapBoard, ThreatBoard } from '$lib/renderer';
-  import { initiativeSubjectForCard, resolveStyleForCard, cardbackForDeck, findDeck, includedMaps, resolveDeckCardback } from '$lib/sets/queries';
+  import { actionLayoutForCard, initiativeSubjectForCard, resolveStyleForCard, cardbackForDeck, findDeck, includedMaps, resolveDeckCardback } from '$lib/sets/queries';
   import type { AdventureSet } from '$lib/sets/types';
   import { threatTotal } from '$lib/threat/types';
   import { navigation } from '$lib/state/navigation.svelte';
@@ -849,9 +849,9 @@
                 {:else if publishedPngsOnly}
                   {@render unavailablePublishedCard(
                     `${cardLabel(card)}${side === 'back' ? ' reverse' : ''}`,
-                    card.type === 'event' || (card.type === 'rules' && card.landscape)
+                    card.type === 'event' || (card.type === 'rules' && card.landscape) || actionLayoutForCard(set, card)?.orientation === 'landscape'
                       ? 'landscape'
-                      : card.type === 'initiative'
+                      : card.type === 'initiative' || actionLayoutForCard(set, card)?.size === 'mini'
                         ? 'miniature'
                         : 'portrait'
                   )}
@@ -863,6 +863,7 @@
                       cardback={reverse}
                       character={group.owner}
                       theme={resolveStyleForCard(set, card)}
+                      actionLayout={actionLayoutForCard(set, card)}
                       customSymbols={set.customSymbols}
                       initiativeSubject={initiativeSubjectForCard(set, card)}
                       {side}

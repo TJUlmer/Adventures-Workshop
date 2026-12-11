@@ -10,7 +10,7 @@
  * Off-screen rather than hidden — `display: none` does not lay out, and a card
  * that has not laid out has nothing to measure.
  */
-import type { CardbackSubject } from '$lib/decks/types';
+import type { ActionDeckLayout, CardbackSubject } from '$lib/decks/types';
 import { mount, tick, unmount } from 'svelte';
 import type { CardTheme } from '$lib/cards/style';
 import type { Card } from '$lib/cards/types';
@@ -54,6 +54,7 @@ export interface StageJob {
   /** Which of `statCard`'s identities to draw. Its own fields when absent. */
   statCardEntry?: HeroCharacterCard | null;
   theme?: CardTheme;
+  actionLayout?: ActionDeckLayout;
   /** Which face of a two-sided card. Only event cards have both. */
   side?: 'front' | 'back';
   /** Assigned figure name for an initiative card whose saved subject is empty. */
@@ -144,6 +145,7 @@ export async function withCardStage<T>(run: (photograph: Photograph) => Promise<
         statCard: job.statCard ?? null,
         statCardEntry: job.statCardEntry ?? null,
         theme: job.theme,
+        actionLayout: job.actionLayout,
         side: job.side ?? 'front',
         initiativeSubject: job.initiativeSubject ?? null,
         customSymbols: job.customSymbols ?? [],

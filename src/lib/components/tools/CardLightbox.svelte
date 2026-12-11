@@ -9,7 +9,7 @@
    */
   import { CARD_TYPE_META } from '$lib/cards/types';
   import { CardRenderer } from '$lib/renderer';
-  import { initiativeSubjectForCard, resolveStyleForCard, cardbackForDeck, findDeck } from '$lib/sets/queries';
+  import { actionLayoutForCard, initiativeSubjectForCard, resolveStyleForCard, cardbackForDeck, findDeck } from '$lib/sets/queries';
   import type { AdventureSet } from '$lib/sets/types';
   import { Icon } from '$lib/ui';
   import type { GalleryCardItem, GalleryCardSide } from './gallery-inspection';
@@ -55,11 +55,12 @@
     const deck = findDeck(set, item.card.deckId);
     return deck ? cardbackForDeck(set, deck, item.card) : null;
   });
+  const actionLayout = $derived(item?.kind === 'card' ? actionLayoutForCard(set, item.card) : undefined);
   const landscape = $derived(
     item?.kind === 'card' &&
-      (item.card.type === 'event' || (item.card.type === 'rules' && item.card.landscape))
+      (item.card.type === 'event' || (item.card.type === 'rules' && item.card.landscape) || actionLayout?.orientation === 'landscape')
   );
-  const miniature = $derived(item?.kind === 'card' && item.card.type === 'initiative');
+  const miniature = $derived(item?.kind === 'card' && (item.card.type === 'initiative' || (!landscape && actionLayout?.size === 'mini')));
   const previewSrc = $derived(item?.previews?.[event && side === 'back' ? 'back' : 'front'] ?? '');
   const usePublishedPreview = $derived(Boolean(previewSrc && previewSrc !== failedPreviewUrl));
   const faceMeta = $derived(
@@ -209,6 +210,7 @@
                     cardback={deckReverse}
                     character={item.character}
                     theme={resolveStyleForCard(set, item.card)}
+                    {actionLayout}
                     customSymbols={set.customSymbols}
                     initiativeSubject={initiativeSubjectForCard(set, item.card)}
                     side={event ? side : 'front'}

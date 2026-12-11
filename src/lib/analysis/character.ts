@@ -272,7 +272,7 @@ export function analyseCharacter(
   if (!character) return null;
 
   const actionDecks = set.decks.filter(
-    (deck) => deck.ownerId === character.id && deck.kind === 'action'
+    (deck) => deck.ownerId === character.id && deck.kind === 'action' && deck.layout?.template !== 'illustrated'
   );
   const actionDeckIds = new Set(actionDecks.map((deck) => deck.id));
   const ownedCards = set.cards.filter((card) => actionDeckIds.has(card.deckId));

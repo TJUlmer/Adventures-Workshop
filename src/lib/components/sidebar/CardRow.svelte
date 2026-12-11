@@ -5,7 +5,7 @@
   import { characterLabel } from '$lib/characters/factory';
   import { deckLabel } from '$lib/decks/factory';
   import type { Deck, DeckId } from '$lib/decks/types';
-  import { deckOwner } from '$lib/sets/queries';
+  import { actionLayoutForCard, deckOwner } from '$lib/sets/queries';
   import { cardDrag, sideOf } from '$lib/state/card-drag.svelte';
   import { isCardSelected } from '$lib/state/selection';
   import { workshop } from '$lib/state/workshop.svelte';
@@ -160,6 +160,7 @@
   /** A compact read of what the card carries, right-aligned in the row. */
   const trailing = $derived.by(() => {
     if (card.type === 'action') {
+      if (actionLayoutForCard(workshop.adventure, card)?.template === 'illustrated') return '';
       if (card.symbol !== null) {
         if (card.symbol === 'scheme' || card.symbolValue === null) return '';
         return `${SYMBOL_LETTERS[card.symbol]}${card.symbolValue}`;
