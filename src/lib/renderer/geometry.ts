@@ -746,6 +746,8 @@ export const BONUS_ATTACK = {
   /** A quiet wash of the panel's own ink produces the lighter lower section. */
   washOpacity: 0.07,
   minHeight: 191,
+  /** The 250px reference leaves about 8px after the main effect ink, roughly 3px more than the ordinary inset. */
+  primaryEffectClearance: 20,
   banner: {
     width: 280,
     height: 163,
@@ -771,7 +773,7 @@ export const BONUS_ATTACK = {
     maxLines: 2
   },
   rule: {
-    gapAbove: 12,
+    wrappedTitleClearance: 12,
     height: TITLE_RULE.height,
     gapBelow: 18
   }

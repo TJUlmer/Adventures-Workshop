@@ -195,11 +195,6 @@
   const hasRightTuckEffect = $derived(
     card.showTuckEffect && card.tuckEffectOrientation === 'right'
   );
-  const bodyBottomPadding = $derived(
-    (isHero && !card.showBonusAttack ? HERO_BODY_PANEL_FOOT_CLEARANCE : 0) +
-      (hasBottomTuckEffect ? TUCK_EFFECT.thickness : 0)
-  );
-
   const artWindowHeight = $derived(
     isHero
       ? card.split
@@ -250,6 +245,16 @@
   /** Untouched defense copy shares the attack effect; an intentional space retains the split. */
   const hasSeparateDefenseAbility = $derived(!abilityIsEmpty(card.defenseAbility, true));
   const usesSplitBody = $derived(card.split && hasSeparateDefenseAbility);
+  // Reserve divider space separately so a full body keeps the same room for copy.
+  const bonusDividerClearance = $derived(
+    card.showBonusAttack && (usesSplitBody || !abilityIsEmpty(card.ability))
+      ? BONUS_ATTACK.primaryEffectClearance
+      : 0
+  );
+  const bodyBottomPadding = $derived(
+    (isHero && !card.showBonusAttack ? HERO_BODY_PANEL_FOOT_CLEARANCE : 0) +
+      (hasBottomTuckEffect ? TUCK_EFFECT.thickness : 0)
+  );
 
   /**
    * The title rule is optional chrome, keyed to whether the author entered any
@@ -705,8 +710,8 @@
 
   <div
     class="body"
-    style:min-height={pu(bodyPanelHeight)}
-    style:max-height={pu(BODY_PANEL_MAX_HEIGHT)}
+    style:min-height={pu(bodyPanelHeight + bonusDividerClearance)}
+    style:max-height={pu(BODY_PANEL_MAX_HEIGHT + bonusDividerClearance)}
     style:padding-bottom={bodyBottomPadding > 0 ? pu(bodyBottomPadding) : undefined}
     style:background={fillCss(theme.body)}
   >
@@ -804,7 +809,11 @@
       once the title had its say, in flow, rather than a number fixed in
       advance. `belowTitleRule` is the conversion.
     -->
-    <div class="below-title" class:split-layout={usesSplitBody}>
+    <div
+      class="below-title"
+      class:split-layout={usesSplitBody}
+      style:margin-bottom={bonusDividerClearance > 0 ? pu(bonusDividerClearance) : undefined}
+    >
       {#if usesSplitBody}
         <div class="panel-lead" style:height={pu(belowTitleRule(SPLIT_TOP))}></div>
         {@render splitBody()}
@@ -988,6 +997,7 @@
             style:letter-spacing="{BONUS_ATTACK.title.tracking}em"
             style:scale="{BONUS_ATTACK.title.condense} 1"
             style:translate="0 {pu(BONUS_ATTACK_TITLE_OFFSET)}"
+            style:margin-block={hasBonusAttackAbility ? pu(BONUS_ATTACK.rule.wrappedTitleClearance) : undefined}
             style:max-height={pu(
               BONUS_ATTACK.title.size *
                 BONUS_ATTACK.title.lineHeight *
@@ -1007,7 +1017,7 @@
           {#if hasBonusAttackAbility}
             <div
               class="bonus-attack-title-rule"
-              style:margin-top={pu(BONUS_ATTACK.rule.gapAbove)}
+              style:margin-top={pu(-BONUS_ATTACK.rule.height / 2)}
               style:height={pu(BONUS_ATTACK.rule.height)}
               style:background={theme.bodyInk}
             ></div>

@@ -14,7 +14,7 @@ import { appearanceCopyFor, cardAppearanceCopies, physicalCopies, resolveCardCop
 import type { Card } from '$lib/cards/types';
 
 /** Bump whenever the renderer or stored image format changes. */
-export const CARD_PREVIEW_RENDERER_VERSION = 23;
+export const CARD_PREVIEW_RENDERER_VERSION = 24;
 
 /**
  * Width of a stored gallery card face, in pixels.
