@@ -28,11 +28,15 @@
     { value: 'defaults', label: 'Card defaults' }
   ];
   $effect(() => { void deck?.id; deckEditorView.tab = 'details'; });
+  const usesFixedFormat = $derived(layout?.template !== 'illustrated');
   const orientations = $derived([
     { value: 'portrait', label: 'Portrait' },
-    { value: 'landscape', label: 'Landscape', disabled: layout?.template !== 'illustrated' }
+    { value: 'landscape', label: 'Landscape', disabled: usesFixedFormat }
   ] as const);
-  const sizes = [{ value: 'standard', label: '63 × 88 mm' }, { value: 'mini', label: '44 × 67 mm' }] as const;
+  const sizes = $derived([
+    { value: 'standard', label: '63 × 88 mm' },
+    { value: 'mini', label: '44 × 67 mm', disabled: usesFixedFormat }
+  ] as const);
 
   function updateLayout(patch: ActionDeckLayout): void {
     if (deck) workshop.setDeckLayout(deck.id, patch);
@@ -75,12 +79,10 @@
             <SegmentedControl label="Orientation" value={layout.orientation} segments={orientations}
               onchange={(orientation) => updateLayout({ orientation })} />
           </Field>
-          {#if layout.template === 'illustrated'}
-            <Field label="Card size">
-              <SegmentedControl label="Card size" value={layout.size} segments={sizes}
-                onchange={(size) => updateLayout({ size })} />
-            </Field>
-          {/if}
+          <Field label="Card size">
+            <SegmentedControl label="Card size" value={layout.size} segments={sizes}
+              onchange={(size) => updateLayout({ size })} />
+          </Field>
         </Section>
       {/if}
       <Field label="Private notes"><TextArea bind:value={deck.notes} rows={3} /></Field>
