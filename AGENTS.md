@@ -83,7 +83,7 @@ TypeScript is pinned to `~6` because `svelte-check` does not run on 7 yet.
   document and recorded by the deep autosave observer. Do not add separate editor
   histories or persist checkpoints. Document loads and accepted contributions reset it.
 - **Any new persisted field needs a branch in `sets/normalize.ts`**, or existing
-  documents load without it. `SET_SCHEMA_VERSION` is 83; newer files are refused.
+  documents load without it. `SET_SCHEMA_VERSION` is 84; newer files are refused.
   `normalizeSet` must be idempotent.
 - **Action-card copies share content and quantity.** Sparse `copyVisuals` can
   override main artwork, eligible standalone custom symbols, boost value, tuck

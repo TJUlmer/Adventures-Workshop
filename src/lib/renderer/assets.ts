@@ -57,7 +57,7 @@ export const TEMPLATE_ASSETS = {
   heroRibbonPointEdge: `${TEMPLATES}/hero_ribbon_point_edge.png`,
   /** Disc behind the boost value. */
   boostFill: `${TEMPLATES}/boost_fill.png`,
-  /** Fixed red attack banner at the head of an action card's bonus-attack section. */
+  /** Stock attack lockup and the silhouette for alternate bonus combat banners. */
   bonusAttackBanner: `${TEMPLATES}/bonus_attack_banner.png`,
   /** Inverse 46px inside-frame arcs, with the 6px chrome seam allowance. */
   tuckCornerLeft: `${TEMPLATES}/tuck_corner_left.svg`,
@@ -238,13 +238,15 @@ export const CARD_SYMBOLS = {
  * Everything that may be inserted into a run of card copy.
  *
  * `CARD_SYMBOLS` deliberately remains the combat types: it also drives
- * value controls, hero ribbons and fixed size/colour tables. A bonus attack is
- * a text token, not another way to play an action card, so widening that table
+ * value controls, hero ribbons and fixed size/colour tables. The bonus combat
+ * badges are inline text tokens, so widening that table
  * would leak it into controls where it has no meaning.
  */
 export const TEXT_SYMBOLS = {
   ...CARD_SYMBOLS,
-  bonus_attack: `${SYMBOLS}/bonus_attack.png`
+  bonus_attack: `${SYMBOLS}/bonus_attack.png`,
+  bonus_defense: `${SYMBOLS}/bonus_defense.png`,
+  bonus_versatile: `${SYMBOLS}/bonus_versatile.png`
 } as const;
 
 /**
@@ -257,7 +259,9 @@ export const INSERTABLE_TEXT_SYMBOL_NAMES = [
   'defense',
   'versatile',
   'scheme',
-  'bonus_attack'
+  'bonus_attack',
+  'bonus_defense',
+  'bonus_versatile'
 ] as const;
 
 /**
@@ -339,7 +343,9 @@ export const CARD_SYMBOL_LABELS: Readonly<Record<CardSymbolName, string>> = {
 
 export const TEXT_SYMBOL_LABELS: Readonly<Record<TextSymbolName, string>> = {
   ...CARD_SYMBOL_LABELS,
-  bonus_attack: 'Bonus attack'
+  bonus_attack: 'Bonus Attack',
+  bonus_defense: 'Bonus Defense',
+  bonus_versatile: 'Bonus Versatile'
 } as const;
 
 /**

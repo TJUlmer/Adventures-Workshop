@@ -217,6 +217,9 @@ export const TRADITIONAL_COMBAT_SYMBOLS = [
   'scheme'
 ] as const;
 
+export const BONUS_COMBAT_TYPES = ['attack', 'defense', 'versatile'] as const;
+export type BonusCombatType = (typeof BONUS_COMBAT_TYPES)[number];
+
 /** Scheme/combat combinations, printed as the second picker row. */
 export const HYBRID_COMBAT_SYMBOLS = [
   'hybrid-attack',
@@ -356,11 +359,13 @@ export interface ActionCard extends CardCommon {
   showBoostEffect: boolean;
   boostEffect: string;
   /**
-   * A second, always-attack effect printed in its own lighter panel at the
-   * bottom of the card. The title and ability use the same compact inline
+   * A bonus combat effect printed in its own lighter panel at the bottom of
+   * the card. The title and ability use the same compact inline
    * formatting dialect as the card's primary title and ability copy.
    */
   showBonusAttack: boolean;
+  /** Attack is the default when no override is stored. */
+  bonusCombatType?: Exclude<BonusCombatType, 'attack'>;
   bonusAttackTitle: string;
   bonusAttackValue: number;
   bonusAttackAbility: string;

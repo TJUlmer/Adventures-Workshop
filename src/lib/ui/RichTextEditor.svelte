@@ -645,7 +645,7 @@
         onclick={() => insertSymbol(name)}
       >
         <img
-          class:bonus-attack-symbol={name === 'bonus_attack'}
+          class:bonus-symbol={name.startsWith('bonus_')}
           src={TEXT_SYMBOLS[name]}
           alt={TEXT_SYMBOL_LABELS[name]}
         />
@@ -751,7 +751,7 @@
     object-fit: contain;
   }
 
-  .symbol-tool img.bonus-attack-symbol {
+  .symbol-tool img.bonus-symbol {
     width: 12px;
     height: 12px;
   }

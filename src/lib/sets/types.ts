@@ -507,7 +507,8 @@ export type SetId = Id<'Set'>;
 /** v78 — decks gained sparse card-back and card-style overrides. */
 /** v82 preserves independent sidekicks on additional hero character cards. */
 /** v83 stores the master map switch independently of individual boards. */
-export const SET_SCHEMA_VERSION = 83;
+/** v84 adds defense and versatile variants for bonus combat effects. */
+export const SET_SCHEMA_VERSION = 84;
 
 /**
  * What a set is for.

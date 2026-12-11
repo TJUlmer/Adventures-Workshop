@@ -12,6 +12,7 @@
   import { STYLE_ORIGIN_LABELS } from '$lib/cards/theme';
   import {
     abilityIsEmpty,
+    BONUS_COMBAT_TYPES,
     DEFAULT_ABILITY_TEXT_SIZE,
     HYBRID_COMBAT_SYMBOLS,
     isHybridCombatSymbol,
@@ -117,6 +118,12 @@
     { value: 'bottom', label: 'Bottom' },
     { value: 'right', label: 'Right side' }
   ] as const;
+
+  const bonusCombatTypes = BONUS_COMBAT_TYPES.map((value) => ({
+    value,
+    label: CARD_SYMBOL_LABELS[value]
+  }));
+  const bonusCombatType = $derived(card.bonusCombatType ?? 'attack');
 
   const isScheme = $derived(card.symbol === 'scheme');
   const hasSeparateDefenseAbility = $derived(!abilityIsEmpty(card.defenseAbility, true));
@@ -665,18 +672,28 @@
 
   <div class="effect-option">
     <Switch
-      label="Bonus attack"
-      hint="Adds a second attack in a divided, lighter section at the bottom of the card."
+      label="Bonus effect"
+      hint="Adds a combat effect in a separate section at the bottom of the card."
       checked={card.showBonusAttack}
       onchange={(show) => edit((target) => (target.showBonusAttack = show))}
     />
 
     {#if card.showBonusAttack}
+      <SegmentedControl
+        label="Bonus effect type"
+        value={bonusCombatType}
+        segments={bonusCombatTypes}
+        onchange={(type) => edit((target) => {
+          if (type === 'attack') delete target.bonusCombatType;
+          else target.bonusCombatType = type;
+        })}
+      />
+
       <div class="bonus-attack-head">
         <FormattedTextField
-          label="Bonus attack title"
+          label="Bonus effect title"
           value={card.bonusAttackTitle}
-          placeholder="Bonus attack title"
+          placeholder="Bonus {CARD_SYMBOL_LABELS[bonusCombatType]}"
           prominent
           multiline={false}
           onchange={(title) => edit((target) => (target.bonusAttackTitle = title))}
@@ -696,7 +713,7 @@
       </div>
 
       <AbilityField
-        label="Bonus attack ability"
+        label="Bonus effect ability"
         value={card.bonusAttackAbility}
         rows={3}
         formatted
@@ -708,7 +725,7 @@
 
       <div class="bonus-attack-text-size">
         <Slider
-          label="Bonus attack ability text size"
+          label="Bonus effect ability text size"
           value={card.bonusAttackAbilityTextSize ?? DEFAULT_ABILITY_TEXT_SIZE}
           min={MIN_ABILITY_TEXT_SIZE}
           max={MAX_ABILITY_TEXT_SIZE}

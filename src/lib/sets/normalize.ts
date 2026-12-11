@@ -1070,6 +1070,7 @@ function normalizeCard(value: unknown): Card | null {
     default: {
       const artworkState = cardArtworkState(raw['artworkLayers'], raw['layerOrder']);
       const bonusAttackAbilityTextSize = nullableNum(raw['bonusAttackAbilityTextSize'], null);
+      const bonusCombatType = raw['bonusCombatType'];
       return {
         ...common,
         type: 'action',
@@ -1095,6 +1096,9 @@ function normalizeCard(value: unknown): Card | null {
         boostEffect: str(raw['boostEffect']),
         /* Off on documents written before the lower bonus-attack panel existed. */
         showBonusAttack: bool(raw['showBonusAttack'], false),
+        ...(bonusCombatType === 'defense' || bonusCombatType === 'versatile'
+          ? { bonusCombatType }
+          : {}),
         bonusAttackTitle: str(raw['bonusAttackTitle']),
         bonusAttackValue: num(raw['bonusAttackValue'], 2),
         bonusAttackAbility: str(raw['bonusAttackAbility']),

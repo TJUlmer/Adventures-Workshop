@@ -1338,7 +1338,7 @@
     margin-inline: 0.06em;
   }
 
-  .ability-symbol[alt='bonus_attack'] {
+  .ability-symbol[src^='/assets/symbols/bonus_'] {
     /* The wide badge needs a shorter box and a neutral baseline. */
     height: 0.68em;
     vertical-align: 0em;

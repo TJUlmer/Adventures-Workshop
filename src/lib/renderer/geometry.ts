@@ -734,7 +734,7 @@ export const BOOST_EFFECT = {
 } as const;
 
 /**
- * Optional second attack at the foot of an action card.
+ * Optional bonus combat effect at the foot of an action card.
  *
  * The supplied `bonus_attack_banner.png` is already at bleed scale: 280 × 163
  * with the white burst and pointed red field baked together. The examples are
@@ -751,6 +751,10 @@ export const BONUS_ATTACK = {
     height: 163,
     valueCenterX: 195,
     valueCenterY: 81.5,
+    /** Alternate glyphs fit the stock burst's measured footprint. */
+    glyphCenterX: 73.5,
+    glyphCenterY: 81.5,
+    glyphSize: 118,
     valueSize: inFace(118)
   },
   content: {

@@ -1058,28 +1058,30 @@ disc cannot hide copy beneath it, and flex centring keeps the line box on the
 capsule's vertical centre. `BOOST_EFFECT.label.size` is the manual type-size
 control.
 
-### Bonus attacks
+### Bonus combat effects
 
-`ActionCard.showBonusAttack` adds a second, always-attack block at the foot of
-the body panel. Its `bonusAttackTitle`, `bonusAttackValue` and
+`ActionCard.showBonusAttack` adds a bonus combat effect at the foot of the
+body panel. Attack is the default. `bonusCombatType` selects Defense or
+Versatile using the same combat colours and glyphs as the primary effect.
+Its `bonusAttackTitle`, `bonusAttackValue` and
 `bonusAttackAbility` are separate from the primary card fields and use the same
 small bold/italic text dialect. A full-width bar exactly `DIVIDER.height` high
 separates it from the primary effect. Below that bar, a translucent paper wash
 lightens the existing body fill without erasing its stock or custom pattern.
 
-The fixed 280 × 163 `bonus_attack_banner.png` supplies the red pointed value
-field and white burst as one official lockup; the numeral is live type centred
-over it. The title and its rule stay beside the banner. Once below that banner,
+The 280 × 163 `bonus_attack_banner.png` supplies the pointed silhouette and
+the original red attack lockup. Defense and Versatile mask their own colour
+through that silhouette and overlay their white glyph. The numeral is live
+type centred over the banner. The title and its rule stay beside the banner. Once below that banner,
 the optional ability extends left to the primary ability column — the
 full-width column on hero/no-value cards, or the value-separated column
 otherwise — so the two blocks align. The lower panel grows when copy needs it.
 The horizontal title rule is only drawn when `bonusAttackAbility` has content. `BONUS_ATTACK` in
 `renderer/geometry.ts` owns its measured banner, value, copy and wash geometry.
 
-The smaller `symbols/bonus_attack.png` is a fifth **text** symbol and therefore
-lives in `TEXT_SYMBOLS`, while `CARD_SYMBOLS` deliberately remains the four
-combat types used by value controls and hero ribbons. This distinction prevents
-the bonus-attack token from appearing as a selectable primary card type.
+The smaller `bonus_attack`, `bonus_defense` and `bonus_versatile` badges live
+in `TEXT_SYMBOLS` for inline copy. The primary card type picker continues to
+use `CARD_SYMBOLS`.
 
 ### Tuck effects
 
@@ -2987,7 +2989,7 @@ number badge. Publication renderer 19 stores copy-qualified manifest keys with i
 face fingerprints. Structural asset extraction/hydration already covers nested
 copy artwork; no SQL migration is needed. See `CARD_VARIANTS_PLAN.md`.
 
-`SET_SCHEMA_VERSION` (currently 83) is checked on import; newer files are
+`SET_SCHEMA_VERSION` (currently 84) is checked on import; newer files are
 refused. There is no migration ladder — `sets/normalize.ts` repairs on load,
 filling absent fields from the factories. **Any new persisted field needs a
 branch there**, or existing documents load without it. Absent is meaningfully

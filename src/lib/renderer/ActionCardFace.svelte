@@ -33,6 +33,7 @@
   import SurfacePattern from './SurfacePattern.svelte';
   import {
     CARD_SYMBOL_COLORS,
+    CARD_SYMBOL_LABELS,
     CARD_SYMBOL_SIZES,
     CARD_SYMBOLS,
     symbolUrl,
@@ -180,8 +181,11 @@
     )
   );
   const title = $derived(actionTextIsEmpty(card.title) ? 'Card Title' : card.title);
+  const bonusCombatType = $derived(card.bonusCombatType ?? 'attack');
   const bonusAttackTitle = $derived(
-    actionTextIsEmpty(card.bonusAttackTitle) ? 'Bonus Attack' : card.bonusAttackTitle
+    actionTextIsEmpty(card.bonusAttackTitle)
+      ? `Bonus ${CARD_SYMBOL_LABELS[bonusCombatType]}`
+      : card.bonusAttackTitle
   );
   const hasBonusAttackAbility = $derived(!actionTextIsEmpty(card.bonusAttackAbility));
   const hasBottomTuckEffect = $derived(
@@ -927,13 +931,30 @@
         <!-- A translucent paper wash lightens the body fill without flattening its pattern. -->
         <div class="bonus-attack-wash" style:opacity={BONUS_ATTACK.washOpacity}></div>
 
-        <img
+        <div
           class="bonus-attack-banner"
-          src={TEMPLATE_ASSETS.bonusAttackBanner}
-          alt=""
+          aria-hidden="true"
           style:width={pu(BONUS_ATTACK.banner.width)}
           style:height={pu(BONUS_ATTACK.banner.height)}
-        />
+        >
+          {#if bonusCombatType === 'attack'}
+            <img class="bonus-attack-banner-art" src={TEMPLATE_ASSETS.bonusAttackBanner} alt="" />
+          {:else}
+            <div
+              class="mask"
+              style:mask-image={`url('${TEMPLATE_ASSETS.bonusAttackBanner}')`}
+              style:background={CARD_SYMBOL_COLORS[bonusCombatType]}
+            ></div>
+            <div
+              class="bonus-combat-glyph"
+              style:mask-image={`url('${CARD_SYMBOLS[bonusCombatType]}')`}
+              style:left={pu(BONUS_ATTACK.banner.glyphCenterX)}
+              style:top={pu(BONUS_ATTACK.banner.glyphCenterY)}
+              style:width={pu(BONUS_ATTACK.banner.glyphSize)}
+              style:height={pu(BONUS_ATTACK.banner.glyphSize)}
+            ></div>
+          {/if}
+        </div>
         <span
           class="bonus-attack-value"
           data-card-edit-target={CARD_EDIT_MARKERS.bonusAttackValue}
@@ -1678,9 +1699,20 @@
     z-index: 1;
     top: 0;
     left: 0;
-    max-width: none;
-    object-fit: contain;
     pointer-events: none;
+  }
+
+  .bonus-attack-banner-art {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .bonus-combat-glyph {
+    position: absolute;
+    translate: -50% -50%;
+    background: var(--print-paper);
+    mask: center / contain no-repeat;
   }
 
   .bonus-attack-value {
@@ -1717,7 +1749,7 @@
     scale: var(--bonus-title-symbol-scale) 1;
   }
 
-  .bonus-attack-title :global(.bonus-title-symbol[alt='bonus_attack']) {
+  .bonus-attack-title :global(.bonus-title-symbol[src^='/assets/symbols/bonus_']) {
     height: calc(var(--bonus-title-symbol-height) * 0.86);
   }
 
@@ -1756,7 +1788,7 @@
     vertical-align: -0.08em;
   }
 
-  .bonus-attack-ability :global(.symbol[alt='bonus_attack']) {
+  .bonus-attack-ability :global(.symbol[src^='/assets/symbols/bonus_']) {
     /* The wide badge needs a shorter box and a neutral baseline. */
     height: 0.68em;
     vertical-align: 0em;
@@ -2311,7 +2343,7 @@
     scale: var(--title-symbol-scale) 1;
   }
 
-  .title :global(.title-symbol[alt='bonus_attack']) {
+  .title :global(.title-symbol[src^='/assets/symbols/bonus_']) {
     height: calc(var(--title-symbol-height) * 0.46);
   }
 

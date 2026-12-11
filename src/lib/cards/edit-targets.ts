@@ -246,9 +246,9 @@ export function cardEditTargetForAddress(address: CardEditAddress): string {
 
 const SPECIAL_EFFECT_LABELS: Record<SpecialEffectField | 'cornerBadge', string> = {
   boostEffect: 'boost effect text',
-  bonusAttackTitle: 'Bonus Attack title',
-  bonusAttackValue: 'Bonus Attack value',
-  bonusAttackAbility: 'Bonus Attack ability',
+  bonusAttackTitle: 'Bonus effect title',
+  bonusAttackValue: 'Bonus effect value',
+  bonusAttackAbility: 'Bonus effect ability',
   tuckEffect: 'tuck effect text',
   cornerBadge: 'corner badge'
 };
@@ -360,7 +360,7 @@ function specialEffectField(
       /* A blank title prints the derived "Bonus Attack" label, which must
          never be loaded as source text; the centre control handles it. */
       return card.showBonusAttack && !actionTextIsEmpty(card.bonusAttackTitle)
-        ? { kind: 'title', value: card.bonusAttackTitle, placeholder: 'Bonus attack title' }
+        ? { kind: 'title', value: card.bonusAttackTitle, placeholder: 'Bonus effect title' }
         : null;
     case 'bonusAttackValue':
       return card.showBonusAttack
