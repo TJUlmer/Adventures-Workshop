@@ -77,7 +77,7 @@ export const PROSE_SURFACES = [
   'bodyInk'
 ] as const satisfies readonly (keyof CardTheme)[];
 
-export const ILLUSTRATED_SURFACES = [
+export const NON_COMBAT_SURFACES = [
   'frame', 'body', 'headerInk', 'bodyInk', 'divider'
 ] as const satisfies readonly (keyof CardTheme)[];
 

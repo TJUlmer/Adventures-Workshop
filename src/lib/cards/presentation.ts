@@ -1,6 +1,6 @@
 import type { CardType, Card } from './types';
 import type { CharacterRole } from '$lib/characters/types';
-import type { ActionDeckLayout, Deck } from '$lib/decks/types';
+import type { ActionDeckLayout, ActionDeckTemplate, Deck, NonCombatTemplate } from '$lib/decks/types';
 import {
   ART_WINDOW, CARD_FORMATS, HERO_ART_WINDOW_HEIGHT, ILLUSTRATED_TEXT, trimBox
 } from '$lib/renderer/geometry';
@@ -10,15 +10,23 @@ export function supportsDeckLayout(deck: Deck): boolean {
   return deck.kind === 'action' || deck.kind === 'special';
 }
 
+export function isNonCombatTemplate(template?: ActionDeckTemplate): template is NonCombatTemplate {
+  return template !== undefined && template !== 'hero' && template !== 'opponent';
+}
+
+export function cardTemplateHasArtwork(template?: ActionDeckTemplate): boolean {
+  return !isNonCombatTemplate(template) || template === 'illustrated' || template === 'full-art';
+}
+
 export function resolveActionLayout(
   layout: ActionDeckLayout | undefined,
   role?: CharacterRole
 ): Required<ActionDeckLayout> {
-  const illustrated = layout?.template === 'illustrated';
+  const adjustable = isNonCombatTemplate(layout?.template);
   return {
     template: layout?.template ?? (role === 'hero' ? 'hero' : 'opponent'),
-    orientation: illustrated ? layout.orientation ?? 'portrait' : 'portrait',
-    size: illustrated ? layout.size ?? 'standard' : 'standard'
+    orientation: adjustable ? layout?.orientation ?? 'portrait' : 'portrait',
+    size: adjustable ? layout?.size ?? 'standard' : 'standard'
   };
 }
 
@@ -46,6 +54,7 @@ export function formatForCard(card: Card, layout?: ActionDeckLayout): CardFormat
 
 export function actionArtworkAspect(layout: Required<ActionDeckLayout>): number {
   const format = formatForType('action', false, layout);
+  if (layout.template === 'full-art') return format.bleed.width / format.bleed.height;
   if (layout.template === 'illustrated') {
     const trim = trimBox(format);
     const short = Math.min(format.bleed.width, format.bleed.height);

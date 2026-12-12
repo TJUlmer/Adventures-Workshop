@@ -1,5 +1,6 @@
 <script lang="ts">
   import { cardLabel } from '$lib/cards/factory';
+  import { isNonCombatTemplate } from '$lib/cards/presentation';
   import type { Card, CombatSymbol } from '$lib/cards/types';
   import { CARD_TYPE_META, initiativeHeading } from '$lib/cards/types';
   import { characterLabel } from '$lib/characters/factory';
@@ -160,7 +161,7 @@
   /** A compact read of what the card carries, right-aligned in the row. */
   const trailing = $derived.by(() => {
     if (card.type === 'action') {
-      if (actionLayoutForCard(workshop.adventure, card)?.template === 'illustrated') return '';
+      if (isNonCombatTemplate(actionLayoutForCard(workshop.adventure, card)?.template)) return '';
       if (card.symbol !== null) {
         if (card.symbol === 'scheme' || card.symbolValue === null) return '';
         return `${SYMBOL_LETTERS[card.symbol]}${card.symbolValue}`;

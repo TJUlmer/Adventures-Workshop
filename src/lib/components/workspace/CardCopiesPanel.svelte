@@ -1,6 +1,6 @@
 <script lang="ts">
   import { copyStyleFor, physicalCopies, resolveCardCopy } from '$lib/cards/copy-visuals';
-  import { actionArtworkAspect, resolveActionLayout } from '$lib/cards/presentation';
+  import { actionArtworkAspect, isNonCombatTemplate, resolveActionLayout } from '$lib/cards/presentation';
   import { mergeCardStyle } from '$lib/cards/style';
   import { TRADITIONAL_COMBAT_SYMBOLS } from '$lib/cards/types';
   import { hasArtwork } from '$lib/core/artwork';
@@ -59,7 +59,9 @@
 {/snippet}
 
 {#if card && face && theme && look}
-  <Section title="Copies" description="Customize artwork, symbols, boost value, tuck text, and badge content on different copies of the same action card. The name, card title, and ability text will be unchanged.">
+  <Section title="Copies" description={isNonCombatTemplate(layout.template)
+    ? 'Give different copies of this card their own artwork.'
+    : 'Customize artwork, symbols, boost value, tuck text, and badge content on different copies of the same action card. The name, card title, and ability text will be unchanged.'}>
     <Button size="sm" onclick={() => workshop.selectCard(card.id)}>Edit shared content</Button>
     <div class="copies" aria-label="Choose a copy">
       {#each physicalCopies(card) as position (position)}
@@ -77,7 +79,7 @@
     <p class="hint">Copy settings apply to composed cards. Turn off the shared replacement image in Design to customize copies.</p>
   {:else}
     {#key `${card.id}:${copy}`}
-      {#if layout.template !== 'illustrated'}
+      {#if !isNonCombatTemplate(layout.template)}
       <Section title={`Copy ${copy} boost`}>
         {@render symbolPicker('boostSymbol', 'Boost symbol')}
         <ValueControl label="Boost value" value={face.boost} defaultValue={1} min={1} max={9}

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { cardbackFormat } from '$lib/decks/factory';
   import type { ActionDeckLayout, CardbackSubject } from '$lib/decks/types';
-  import { formatForCard, resolveActionLayout } from '$lib/cards/presentation';
+  import { formatForCard, isNonCombatTemplate, resolveActionLayout } from '$lib/cards/presentation';
   /**
    * The card frame. Establishes the bleed-sized coordinate system and picks the
    * face for the card's template.
@@ -28,7 +28,7 @@
   import { CARD_FORMATS, trimBox } from './geometry';
   import HeroCardbackFace from './HeroCardbackFace.svelte';
   import HeroCharacterCardFace from './HeroCharacterCardFace.svelte';
-  import IllustratedCardFace from './IllustratedCardFace.svelte';
+  import NonCombatCardFace from './NonCombatCardFace.svelte';
   import InitiativeCardFace from './InitiativeCardFace.svelte';
   import RulesCardFace from './RulesCardFace.svelte';
   import type { CardRenderOptions } from './types';
@@ -403,8 +403,9 @@
     {:else}
       <article class="face" aria-label={cardLabel(card)}>
         {#if card.type === 'action'}
-          {#if layout.template === 'illustrated'}
-            <IllustratedCardFace {card} theme={look} {customSymbols} ownerName={character?.name ?? ''} />
+          {#if isNonCombatTemplate(layout.template)}
+            <NonCombatCardFace {card} theme={look} {customSymbols} ownerName={character?.name ?? ''}
+              template={layout.template} landscape={layout.orientation === 'landscape'} />
           {:else}
             <ActionCardFace {card} {character} theme={look} {customSymbols} isHero={layout.template === 'hero'} />
           {/if}

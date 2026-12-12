@@ -12,14 +12,14 @@
    */
   import { tick } from 'svelte';
   import { cardLabel } from '$lib/cards/factory';
-  import { actionArtworkAspect, formatForCard, resolveActionLayout } from '$lib/cards/presentation';
+  import { actionArtworkAspect, cardTemplateHasArtwork, formatForCard, isNonCombatTemplate, resolveActionLayout } from '$lib/cards/presentation';
   import { cardEditTargetForAddress } from '$lib/cards/edit-targets';
   import type { CardTheme } from '$lib/cards/style';
   import type { StyleOrigin } from '$lib/cards/theme';
   import {
     ACTION_SURFACES,
     EVENT_SURFACES,
-    ILLUSTRATED_SURFACES,
+    NON_COMBAT_SURFACES,
     PROSE_SURFACES,
     STYLE_ORIGIN_LABELS
   } from '$lib/cards/theme';
@@ -66,10 +66,11 @@
   const actionLayout = $derived(card?.type === 'action' ? resolveActionLayout(
     actionLayoutForCard(workshop.adventure, card), characterForCard(workshop.adventure, card)?.role
   ) : undefined);
-  const illustrated = $derived(actionLayout?.template === 'illustrated');
+  const nonCombat = $derived(isNonCombatTemplate(actionLayout?.template));
+  const supportsCopies = $derived(card?.type === 'action' && cardTemplateHasArtwork(actionLayout?.template));
   const format = $derived(card ? formatForCard(card, actionLayout) : null);
   const landscape = $derived(format !== null && format.mm.width > format.mm.height);
-  const surfaces = $derived(card ? (illustrated ? ILLUSTRATED_SURFACES : SURFACES[card.type]) : undefined);
+  const surfaces = $derived(card ? (nonCombat ? NON_COMBAT_SURFACES : SURFACES[card.type]) : undefined);
   const artworkAspect = $derived(actionLayout ? actionArtworkAspect(actionLayout) : undefined);
 
   let body = $state<HTMLDivElement | null>(null);
@@ -78,7 +79,7 @@
   let borderBreaksCardId = $state<CardId | null>(null);
 
   const selectedCopy = $derived(workshop.selection.target === 'card' ? workshop.selection.copy ?? 0 : 0);
-  const tab = $derived<Tab>(card?.type === 'action' && selectedCopy > 0 ? 'copies' : cardEditorView.tab);
+  const tab = $derived<Tab>(supportsCopies && selectedCopy > 0 ? 'copies' : cardEditorView.tab);
 
   function changeTab(next: Tab): void {
     if (!card) return;
@@ -140,7 +141,7 @@
   const tabs = $derived([
     { value: 'content' as const, label: 'Content' },
     { value: 'design' as const, label: 'Design', badge: overrideCount },
-    ...(card?.type === 'action' ? [{ value: 'copies' as const, label: 'Copies' }] : [])
+    ...(supportsCopies ? [{ value: 'copies' as const, label: 'Copies' }] : [])
   ]);
 
   function originFor(key: keyof CardTheme): string {
@@ -304,8 +305,8 @@
           />
         </Section>
       {:else}
-        {#if card.type === 'action'}
-          <Section title="Artwork" description="Shown in the card’s art window.">
+        {#if card.type === 'action' && supportsCopies}
+          <Section title="Artwork" description={actionLayout?.template === 'full-art' ? 'Covers the card face.' : 'Shown in the card’s art window.'}>
             <ArtworkPanel
               target={{ entity: 'card', id: card.id }}
               styleTarget={{ entity: 'card', id: card.id }}
@@ -314,7 +315,7 @@
               aspect={artworkAspect}
             />
           </Section>
-          {#if !illustrated}
+          {#if !nonCombat}
           <Section
             title="Border breaks"
             description="Layer transparent images over the composed card and position each independently."
@@ -373,7 +374,7 @@
 
         <Section
           title="Pattern & texture"
-          description={card.type === 'action' && !illustrated
+          description={card.type === 'action' && !nonCombat
             ? 'Separate patterns for the body and name ribbon, plus a finish for the card.'
             : 'Body patterns and a finish for the printed card.'}
         >

@@ -15,6 +15,7 @@
   import { deckLabel } from '$lib/decks/factory';
   import type { DeckId } from '$lib/decks/types';
   import { formatForCard, renderCardImage, renderPlateImage, saveExport, slugify } from '$lib/export';
+  import { cardTemplateHasArtwork, isNonCombatTemplate } from '$lib/cards/presentation';
   import { CardRenderer } from '$lib/renderer';
   import type { CardFormat } from '$lib/renderer/geometry';
   import { BLEED_MM, CARD_FORMATS, trimBox } from '$lib/renderer/geometry';
@@ -104,7 +105,7 @@
   const meta = $derived(card ? CARD_TYPE_META[card.type] : null);
   const selectedArtworkLayer = $derived.by(() => {
     if (
-      card?.type !== 'action' || selectedCopy > 0 ||
+      card?.type !== 'action' || isNonCombatTemplate(actionLayout?.template) || selectedCopy > 0 ||
       cardArtworkLayerView.cardId !== card.id ||
       !cardArtworkLayerView.layerId
     ) {
@@ -124,7 +125,7 @@
       : null
   );
   const selectedMainArtworkTarget = $derived(
-    card?.type === 'action' ? selectedCopy > 0
+    card?.type === 'action' && cardTemplateHasArtwork(actionLayout?.template) ? selectedCopy > 0
       ? { entity: 'cardCopy' as const, id: card.id, copy: selectedCopy }
       : { entity: 'card' as const, id: card.id } : null
   );
@@ -428,7 +429,7 @@
             options={{ showBleed: bleeding, showGuides: showGuides && bleeding }}
             customSymbols={workshop.adventure.customSymbols}
           />
-          {#if card?.type === 'action' && actionLayout?.template !== 'illustrated'}
+          {#if card?.type === 'action' && !isNonCombatTemplate(actionLayout?.template)}
             <PreviewFieldOverlay
               cardId={card.id}
               {zoom}

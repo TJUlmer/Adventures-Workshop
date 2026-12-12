@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { CardTheme } from '$lib/cards/style';
-  import { resolveActionLayout, supportsDeckLayout } from '$lib/cards/presentation';
-  import { ACTION_SURFACES, EVENT_SURFACES, ILLUSTRATED_SURFACES, PROSE_SURFACES, styleOrigin, STYLE_ORIGIN_LABELS } from '$lib/cards/theme';
+  import { isNonCombatTemplate, resolveActionLayout, supportsDeckLayout } from '$lib/cards/presentation';
+  import { ACTION_SURFACES, EVENT_SURFACES, NON_COMBAT_SURFACES, PROSE_SURFACES, styleOrigin, STYLE_ORIGIN_LABELS } from '$lib/cards/theme';
   import { characterLabel } from '$lib/characters/factory';
   import { deckLabel } from '$lib/decks/factory';
   import { ACTION_DECK_TEMPLATES, DECK_KIND_META } from '$lib/decks/types';
@@ -18,17 +18,17 @@
   const owner = $derived(deck ? deckOwner(workshop.adventure, deck) : null);
   const resolved = $derived(deck ? resolveStyleForDeck(workshop.adventure, deck) : null);
   const layout = $derived(deck && supportsDeckLayout(deck) ? resolveActionLayout(deck.layout, owner?.role) : null);
+  const usesFixedFormat = $derived(!isNonCombatTemplate(layout?.template));
   const surfaces = $derived(deck?.kind === 'rules' ? PROSE_SURFACES
     : deck?.kind === 'event' ? EVENT_SURFACES
     : deck?.kind === 'initiative' ? ['frame'] as const
-    : layout?.template === 'illustrated' ? ILLUSTRATED_SURFACES : ACTION_SURFACES);
+    : usesFixedFormat ? ACTION_SURFACES : NON_COMBAT_SURFACES);
   const tabs = [
     { value: 'details', label: 'Details' },
     { value: 'cardback', label: 'Deck back' },
     { value: 'defaults', label: 'Card defaults' }
   ];
   $effect(() => { void deck?.id; deckEditorView.tab = 'details'; });
-  const usesFixedFormat = $derived(layout?.template !== 'illustrated');
   const orientations = $derived([
     { value: 'portrait', label: 'Portrait' },
     { value: 'landscape', label: 'Landscape', disabled: usesFixedFormat }
@@ -66,10 +66,14 @@
             {#each ACTION_DECK_TEMPLATES as template (template.value)}
               <button type="button" class="template" aria-pressed={layout.template === template.value}
                 onclick={() => updateLayout({ template: template.value })}>
-                <span class="thumbnail {template.value}" aria-hidden="true">
+                <span class="thumbnail {template.value}" class:sideways={layout.orientation === 'landscape' &&
+                  isNonCombatTemplate(template.value)} aria-hidden="true">
                   <span class="thumbnail-art"></span>
                   <span class="thumbnail-ribbon"></span>
                   <span class="thumbnail-text"></span>
+                  {#if template.value === 'two-part' || template.value === 'track'}
+                    <span class="thumbnail-detail"></span>
+                  {/if}
                 </span>
                 {template.label}
               </button>
@@ -117,4 +121,28 @@
   .illustrated .thumbnail-art { inset: 0 66% 0 0; }
   .illustrated .thumbnail-ribbon { display: none; }
   .illustrated .thumbnail-text { inset: 24% 13% auto 47%; }
+  .sideways { width: 67px; height: 49px; margin-block: 8.5px; }
+  :is(.text-only, .two-part, .track) .thumbnail-art,
+  :is(.text-only, .full-art, .two-part, .track) .thumbnail-ribbon { display: none; }
+  .text-only .thumbnail-text { inset: 20% 14% auto; box-shadow: 0 7px currentColor, 0 12px currentColor, 0 17px currentColor; }
+  .full-art .thumbnail-art { inset: 0; }
+  .full-art .thumbnail-text {
+    inset: auto 8% 7%; height: 16%; background: var(--text-secondary); box-shadow: none;
+  }
+  .full-art .thumbnail-text::after {
+    content: ''; position: absolute; inset: 30% 16% auto; height: 2px; background: currentColor;
+  }
+  .two-part .thumbnail-text { inset: 21% 15% auto; }
+  .two-part .thumbnail-detail {
+    position: absolute; inset: 59% 15% auto; height: 2px; background: currentColor;
+    box-shadow: 0 5px currentColor, 0 10px currentColor;
+  }
+  .two-part.sideways .thumbnail-text { inset: 32% 56% auto 12%; }
+  .two-part.sideways .thumbnail-detail { inset: 32% 12% auto 56%; }
+  .track .thumbnail-text { inset: 18% 16% auto; box-shadow: none; }
+  .track .thumbnail-detail {
+    position: absolute; inset: 32% 15% 15%;
+    background: repeating-linear-gradient(to right, transparent 0 calc(33.333% - 1px), var(--text-secondary) 0 33.333%),
+      repeating-linear-gradient(to bottom, currentColor 0 calc(33.333% - 1px), var(--text-secondary) 0 33.333%);
+  }
 </style>

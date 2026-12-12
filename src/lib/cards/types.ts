@@ -296,10 +296,25 @@ export interface CardArtworkLayer {
   artwork: Artwork;
 }
 
-/** A villain, minion or hero action card. */
+export interface CardTextPanels {
+  firstHeading: string;
+  secondHeading: string;
+  secondBody: string;
+}
+
+export interface CardTrack {
+  count: number;
+  labels: string[];
+}
+
+export const CARD_TRACK_SPACES = { min: 2, max: 12, default: 6 } as const;
+
+/** A card in an Action or Special deck. */
 export interface ActionCard extends CardCommon {
-  /** Rich body copy for the Illustrated Text layout, kept independently of combat effects. */
+  /** Rich body copy shared by non-combat layouts, independently of combat effects. */
   illustratedBody?: string;
+  textPanels?: CardTextPanels;
+  track?: CardTrack;
   type: 'action';
   copyVisuals: CardCopyVisual[];
   /** Optional full-card overlays used for border breaks and foreground details. */

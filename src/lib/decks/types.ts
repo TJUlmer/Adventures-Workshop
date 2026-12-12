@@ -21,14 +21,19 @@ export type DeckKind = (typeof DECK_KINDS)[number];
 export const ACTION_DECK_TEMPLATES = [
   { value: 'hero', label: 'Hero Action' },
   { value: 'opponent', label: 'Villain/Minion Action' },
-  { value: 'illustrated', label: 'Illustrated Text' }
+  { value: 'illustrated', label: 'Illustrated Text' },
+  { value: 'text-only', label: 'Text Only' },
+  { value: 'full-art', label: 'Full Art' },
+  { value: 'two-part', label: 'Two-Part' },
+  { value: 'track', label: 'Track' }
 ] as const;
 
 export type ActionDeckTemplate = (typeof ACTION_DECK_TEMPLATES)[number]['value'];
+export type NonCombatTemplate = Exclude<ActionDeckTemplate, 'hero' | 'opponent'>;
 
 export interface ActionDeckLayout {
   template?: ActionDeckTemplate;
-  /** Remember Illustrated Text's format when switching templates. */
+  /** Preserve adjustable formats when switching to a combat template. */
   orientation?: 'portrait' | 'landscape';
   size?: 'standard' | 'mini';
 }

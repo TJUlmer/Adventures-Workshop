@@ -16,6 +16,7 @@ import {
   COPY_STYLE_KEYS,
   CARD_ARTWORK_LAYER_PLACEMENTS,
   CARD_FIXED_LAYERS,
+  CARD_TRACK_SPACES,
   COMBAT_SYMBOLS,
   DEFAULT_CARD_LAYER_ORDER,
   DEFAULT_CARD_ARTWORK_LAYER_PLACEMENT,
@@ -1085,6 +1086,9 @@ function normalizeCard(value: unknown): Card | null {
       const artworkState = cardArtworkState(raw['artworkLayers'], raw['layerOrder']);
       const bonusAttackAbilityTextSize = nullableNum(raw['bonusAttackAbilityTextSize'], null);
       const bonusCombatType = raw['bonusCombatType'];
+      const textPanels = asRecord(raw['textPanels']);
+      const track = asRecord(raw['track']);
+      const trackLabels = track['labels'];
       return {
         ...common,
         type: 'action',
@@ -1094,6 +1098,18 @@ function normalizeCard(value: unknown): Card | null {
         ...(typeof raw['illustratedBody'] === 'string' && raw['illustratedBody']
           ? { illustratedBody: raw['illustratedBody'] }
           : {}),
+        ...(Object.keys(textPanels).length ? { textPanels: {
+          firstHeading: str(textPanels['firstHeading']),
+          secondHeading: str(textPanels['secondHeading']),
+          secondBody: str(textPanels['secondBody'])
+        } } : {}),
+        ...(Object.keys(track).length ? { track: {
+          count: Math.max(CARD_TRACK_SPACES.min, Math.min(CARD_TRACK_SPACES.max,
+            Math.round(num(track['count'], CARD_TRACK_SPACES.default)))),
+          labels: Array.isArray(trackLabels)
+            ? Array.from(trackLabels.slice(0, CARD_TRACK_SPACES.max), (label) => str(label))
+            : []
+        } } : {}),
         attack: nullableNum(raw['attack'], 2),
         defense: nullableNum(raw['defense'], null),
         boost: nullableNum(raw['boost'], null),

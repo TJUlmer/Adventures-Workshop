@@ -17,6 +17,7 @@
     if (card.type === 'action') {
       card.title = 'Card title';
       card.illustratedBody = 'Card text appears here.';
+      card.textPanels = { firstHeading: 'First section', secondHeading: 'Second section', secondBody: 'Add another rule or effect here.' };
     }
     if ('ability' in card) card.ability.plain = 'Ability text appears here.';
     return card;

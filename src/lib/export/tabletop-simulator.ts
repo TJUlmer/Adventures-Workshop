@@ -23,7 +23,7 @@
  * `exports-folder.ts` for where they get one.
  */
 import { cardLabel } from '$lib/cards/factory';
-import { formatForCard, supportsDeckLayout } from '$lib/cards/presentation';
+import { formatForCard, isNonCombatTemplate, supportsDeckLayout } from '$lib/cards/presentation';
 import { physicalCopies } from '$lib/cards/copy-visuals';
 import type { Card, CardType } from '$lib/cards/types';
 import { CARD_TYPE_META } from '$lib/cards/types';
@@ -475,8 +475,15 @@ function cardName(plan: TtsCardPlan): { nickname: string; description: string } 
       description: 'Reference card — keep it face up in front of you.'
     };
   }
-  const description = plan.card.type === 'action' && plan.template === 'illustrated'
-    ? richTextToPlain(plan.card.illustratedBody ?? '') : describe(plan.card);
+  let description = describe(plan.card);
+  if (plan.card.type === 'action' && isNonCombatTemplate(plan.template)) {
+    const body = richTextToPlain(plan.card.illustratedBody ?? '');
+    const panels = plan.template === 'two-part' ? plan.card.textPanels : undefined;
+    description = panels
+      ? [panels.firstHeading, body, panels.secondHeading, richTextToPlain(panels.secondBody)]
+        .filter((line) => line.trim()).join('\n')
+      : body;
+  }
   return { nickname: cardLabel(plan.card), description };
 }
 

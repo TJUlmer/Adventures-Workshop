@@ -6,6 +6,7 @@
  * does, and can be clicked.
  */
 import { cardLabel } from '$lib/cards/factory';
+import { cardTemplateHasArtwork } from '$lib/cards/presentation';
 import type { Card } from '$lib/cards/types';
 import { characterLabel } from '$lib/characters/factory';
 import type { Character } from '$lib/characters/types';
@@ -32,8 +33,8 @@ export interface SetHealth {
 }
 
 /** Cards that carry art, so "missing artwork" means something per template. */
-function wantsArtwork(card: Card): boolean {
-  return card.type === 'action';
+function wantsArtwork(set: AdventureSet, card: Card): boolean {
+  return card.type === 'action' && cardTemplateHasArtwork(actionLayoutForCard(set, card)?.template);
 }
 
 export function assessSet(set: AdventureSet): SetHealth {
@@ -154,7 +155,9 @@ export function assessSet(set: AdventureSet): SetHealth {
     }
   }
 
-  const unnamed = set.cards.filter((card) => cardLabel(card).startsWith('Untitled'));
+  const unnamed = set.cards.filter((card) =>
+    actionLayoutForCard(set, card)?.template !== 'full-art' && cardLabel(card).startsWith('Untitled')
+  );
   if (unnamed.length > 0) {
     issues.push({
       severity: 'gap',
@@ -173,7 +176,7 @@ export function assessSet(set: AdventureSet): SetHealth {
    * "is there a picture," not "which one is currently showing."
    */
   const missingArt = set.cards.filter(
-    (card) => wantsArtwork(card) && !hasArtwork(card.artwork) && !hasArtwork(card.replacement)
+    (card) => wantsArtwork(set, card) && !hasArtwork(card.artwork) && !hasArtwork(card.replacement)
   );
   if (missingArt.length > 0) {
     issues.push({
@@ -186,8 +189,11 @@ export function assessSet(set: AdventureSet): SetHealth {
   const emptyText = set.cards.filter((card) => {
     // Combat values alone can be the complete rules of an action card.
     if (card.type === 'action') {
-      return actionLayoutForCard(set, card)?.template === 'illustrated' &&
-        !(card.useReplacement && hasArtwork(card.replacement)) && richTextIsEmpty(card.illustratedBody ?? '');
+      if (card.useReplacement && hasArtwork(card.replacement)) return false;
+      const template = actionLayoutForCard(set, card)?.template;
+      if (template === 'two-part' && !richTextIsEmpty(card.textPanels?.secondBody ?? '')) return false;
+      return (template === 'illustrated' || template === 'text-only' || template === 'two-part') &&
+        richTextIsEmpty(card.illustratedBody ?? '');
     }
     if (card.type === 'initiative') return !card.rightNow.trim() && !card.endOfRound.trim();
     return richTextIsEmpty(card.body);

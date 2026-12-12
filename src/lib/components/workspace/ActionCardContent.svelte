@@ -8,12 +8,13 @@
    * After Combat order, so the editor never shows a field the card will not use.
    */
   import type { CardTheme } from '$lib/cards/style';
-  import { resolveActionLayout } from '$lib/cards/presentation';
+  import { isNonCombatTemplate, resolveActionLayout } from '$lib/cards/presentation';
   import type { StyleOrigin } from '$lib/cards/theme';
   import { STYLE_ORIGIN_LABELS } from '$lib/cards/theme';
   import {
     abilityIsEmpty,
     BONUS_COMBAT_TYPES,
+    CARD_TRACK_SPACES,
     DEFAULT_ABILITY_TEXT_SIZE,
     HYBRID_COMBAT_SYMBOLS,
     isHybridCombatSymbol,
@@ -23,6 +24,7 @@
   } from '$lib/cards/types';
   import type {
     ActionCard,
+    CardTextPanels,
     CardOwner,
     CombatSymbol,
     TuckEffectOrientation
@@ -163,6 +165,21 @@
     });
   }
 
+  function editTextPanels(patch: Partial<CardTextPanels>): void {
+    edit((target) => {
+      const panels = target.textPanels ?? { firstHeading: '', secondHeading: '', secondBody: '' };
+      target.textPanels = { ...panels, ...patch };
+    });
+  }
+
+  function editTrackLabel(index: number, label: string): void {
+    edit((target) => {
+      const labels = Array.from({ length: Math.max(target.track?.labels.length ?? 0, index + 1) },
+        (_, position) => position === index ? label : target.track?.labels[position] ?? '');
+      target.track = { count: target.track?.count ?? CARD_TRACK_SPACES.default, labels };
+    });
+  }
+
 </script>
 
 {#snippet boostSymbolPicker()}
@@ -196,10 +213,10 @@
 {/snippet}
 
 <!-- What the card is called and where it lives: four short fields, two by two. -->
-{#if layout.template === 'illustrated'}
+{#if isNonCombatTemplate(layout.template)}
   <Section title="Card" columns={2} prominentHeading>
     <FormattedTextField
-      label="Card title"
+      label={layout.template === 'full-art' ? 'Card title (optional)' : 'Card title'}
       placeholder="Card title"
       value={card.title}
       multiline={false}
@@ -215,15 +232,51 @@
         onchange={(next) => workshop.moveCard(card.id, asId<DeckId>(next))} />
     </Field>
   </Section>
-  <Section title="Body" prominentHeading>
-    <RichTextEditor label="Card text" value={sanitizeRichText(card.illustratedBody ?? '')}
+  <Section title={layout.template === 'two-part' ? 'First section' : layout.template === 'full-art'
+    ? 'Caption' : layout.template === 'track' ? 'Instructions' : 'Body'} prominentHeading>
+    {#if layout.template === 'two-part'}
+      <Field label="First heading (optional)">
+        <TextInput value={card.textPanels?.firstHeading ?? ''} aria-label="First heading"
+          oninput={(event) => editTextPanels({ firstHeading: event.currentTarget.value })} />
+      </Field>
+    {/if}
+    <RichTextEditor label={layout.template === 'full-art' ? 'Caption (optional)' : layout.template === 'track'
+      ? 'Instructions (optional)' : layout.template === 'two-part' ? 'First section text' : 'Card text'}
+      value={sanitizeRichText(card.illustratedBody ?? '')}
       placeholder="Write the card text…" allowDividers customSymbols={workshop.adventure.customSymbols}
-      onchange={(body) => workshop.editCard(card.id, (next) => {
-        if (next.type !== 'action') return;
+      onchange={(body) => edit((next) => {
         if (body) next.illustratedBody = body;
         else delete next.illustratedBody;
       })} />
   </Section>
+  {#if layout.template === 'two-part'}
+    <Section title="Second section" prominentHeading>
+      <Field label="Second heading (optional)">
+        <TextInput value={card.textPanels?.secondHeading ?? ''} aria-label="Second heading"
+          oninput={(event) => editTextPanels({ secondHeading: event.currentTarget.value })} />
+      </Field>
+      <RichTextEditor label="Second section text" value={sanitizeRichText(card.textPanels?.secondBody ?? '')}
+        placeholder="Write the second section…" allowDividers customSymbols={workshop.adventure.customSymbols}
+        onchange={(secondBody) => editTextPanels({ secondBody })} />
+    </Section>
+  {:else if layout.template === 'track'}
+    <Section title="Track" description="Leave a label blank to use its space number." prominentHeading>
+      <Field label="Number of spaces">
+        <NumberInput ariaLabel="Number of spaces" value={card.track?.count ?? CARD_TRACK_SPACES.default}
+          min={CARD_TRACK_SPACES.min} max={CARD_TRACK_SPACES.max} onchange={(count) => edit((target) => {
+            target.track = { count: Math.round(count), labels: target.track?.labels ?? [] };
+          })} />
+      </Field>
+      <div class="track-labels">
+        {#each { length: card.track?.count ?? CARD_TRACK_SPACES.default } as _, i (i)}
+          <Field label={`Space ${i + 1} label`}>
+            <TextInput value={card.track?.labels[i] ?? ''} placeholder={String(i + 1)}
+              oninput={(event) => editTrackLabel(i, event.currentTarget.value)} />
+          </Field>
+        {/each}
+      </div>
+    </Section>
+  {/if}
 {:else}
 <Section title="Card" columns={2} prominentHeading>
   {#if isHero}
@@ -882,6 +935,11 @@
 </Section>
 
 <style>
+  .track-labels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--space-4);
+  }
   .ribbon-symbol-size {
     display: grid;
     gap: var(--space-2);

@@ -1,5 +1,6 @@
 import type { ActionCard, CardOwner, CombatSymbol } from '$lib/cards/types';
 import { resolveCardCopy } from '$lib/cards/copy-visuals';
+import { isNonCombatTemplate } from '$lib/cards/presentation';
 import {
   COMBAT_SYMBOLS,
   isAttackCapableSymbol,
@@ -272,7 +273,7 @@ export function analyseCharacter(
   if (!character) return null;
 
   const actionDecks = set.decks.filter(
-    (deck) => deck.ownerId === character.id && deck.kind === 'action' && deck.layout?.template !== 'illustrated'
+    (deck) => deck.ownerId === character.id && deck.kind === 'action' && !isNonCombatTemplate(deck.layout?.template)
   );
   const actionDeckIds = new Set(actionDecks.map((deck) => deck.id));
   const ownedCards = set.cards.filter((card) => actionDeckIds.has(card.deckId));
