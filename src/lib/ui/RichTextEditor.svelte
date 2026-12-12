@@ -26,6 +26,7 @@
     textColorStyle,
     textSizeStyle
   } from '$lib/text/rich-text';
+  import { SUBJECT_TOKEN } from '$lib/text/tokens';
   import Icon from './Icon.svelte';
   import {
     installSelectionRange,
@@ -45,6 +46,8 @@
     /** Author-uploaded glyphs, offered alongside the built-in symbols. */
     customSymbols?: CustomSymbol[];
     allowDividers?: boolean;
+    allowSubject?: boolean;
+    preserveLineBreaks?: boolean;
   }
 
   let {
@@ -54,7 +57,9 @@
     minHeight = 140,
     onchange,
     customSymbols = [],
-    allowDividers = false
+    allowDividers = false,
+    allowSubject = false,
+    preserveLineBreaks = false
   }: Props = $props();
 
   let editor = $state<HTMLDivElement | null>(null);
@@ -504,9 +509,9 @@
     commit(kept, false);
   }
 
-  function insertDivider(): void {
+  function insertToken(token: string): void {
     restoreEditorSelection(true, true);
-    document.execCommand('insertText', false, '{{break}}');
+    document.execCommand('insertText', false, token);
     commit();
   }
 
@@ -680,7 +685,7 @@
         title={'Insert divider ({{break}})'}
         aria-label="Insert divider"
         onpointerdown={preserveSelectionForPointer}
-        onclick={insertDivider}
+        onclick={() => insertToken('{{break}}')}
       ><Icon name="minus" size={13} /></button>
     {/if}
 
@@ -700,6 +705,17 @@
         />
       </button>
     {/each}
+
+    {#if allowSubject}
+      <button
+        type="button"
+        class="tool text"
+        title="Insert the figure’s name"
+        aria-label="Insert the figure’s name"
+        onpointerdown={preserveSelectionForPointer}
+        onclick={() => insertToken(SUBJECT_TOKEN)}
+      >Name</button>
+    {/if}
 
     {#each customSymbols.filter((s) => s.source) as symbol (symbol.id)}
       <button
@@ -722,6 +738,7 @@
     <div
       bind:this={editor}
       class="editable"
+      class:preserve-lines={preserveLineBreaks}
       contenteditable="true"
       role="textbox"
       tabindex="0"
@@ -1034,6 +1051,8 @@
     outline: none;
     min-height: inherit;
   }
+
+  .editable.preserve-lines { white-space: pre-wrap; }
 
   .editable :global(.sized) {
     font-size: calc(var(--copy-size) * var(--size, 1));

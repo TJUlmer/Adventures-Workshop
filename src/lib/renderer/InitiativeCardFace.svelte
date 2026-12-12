@@ -20,7 +20,8 @@
   import type { InitiativeCard } from '$lib/cards/types';
   import { initiativeBandLabel } from '$lib/cards/types';
   import type { CustomSymbol } from '$lib/symbols/types';
-  import AbilityText from './AbilityText.svelte';
+  import { renderRichAbilityText } from '$lib/text/action-text';
+  import { escapeHtml, richTextIsEmpty } from '$lib/text/rich-text';
   import CardArt from './CardArt.svelte';
   import type { InitiativeBandBox } from './geometry';
   import {
@@ -61,6 +62,7 @@
   let { card, theme, subjectFallback = null, customSymbols = [] }: Props = $props();
 
   const badge = INITIATIVE.moveBadge;
+  const badgeLeft = $derived(badge.right - badge.width - (card.moveValue >= 10 ? badge.twoDigitRoom : 0));
   // Preserve the printed inset as text grows the band beneath the badge.
   const badgeTop = (INITIATIVE.rightNowHeight - badge.height) / 2;
 
@@ -83,7 +85,7 @@
   /** The Right Now copy gives way to the badge rather than running under it. */
   const rightNowWidth = $derived(
     card.showMove
-      ? badge.right - badge.width - 40 - INITIATIVE.textX
+      ? badgeLeft - 40 - INITIATIVE.textX
       : INITIATIVE.textWidth
   );
 
@@ -108,11 +110,15 @@
    *
    * An *effect* card gets no such default — there is nothing a generic effect
    * can be assumed to do — so this is legitimately empty, and an empty band
-   * must print empty. See the two guards below.
+   * must print empty.
    */
+  const authoredRightNow = $derived(renderRichAbilityText(card.rightNow, abilitySubject, customSymbols));
   const rightNowText = $derived(
-    card.rightNow.trim() || (card.variant === 'card' ? `${abilitySubject} takes a turn.` : '')
+    card.variant === 'card' && richTextIsEmpty(authoredRightNow)
+      ? renderRichAbilityText(`${escapeHtml(abilitySubject)} takes a turn.`, abilitySubject, customSymbols)
+      : authoredRightNow
   );
+  const endOfRoundText = $derived(renderRichAbilityText(card.endOfRound, abilitySubject, customSymbols));
 
   /**
    * The interior, bled out under the border on every side. It shows in the two
@@ -125,13 +131,19 @@
 
 {#snippet band(key: 'subject' | 'rightNow' | 'endOfRound', box: InitiativeBandBox)}
   {@const style = bands[key]}
+  {@const customHeading = key === 'subject' && card.useCustomHeading}
   <section
     class="initiative-band"
     class:subject-band={key === 'subject'}
+    class:custom-heading={customHeading}
     class:right-now-band={key === 'rightNow'}
     class:end-of-round-band={key === 'endOfRound'}
     aria-label={initiativeBandLabel(card, key)}
     style:--band-min-height={pu(key === 'endOfRound' ? 0 : box.height, FRAME)}
+    style:--label-inset={pu(INITIATIVE.textTop, FRAME)}
+    style:--label-max-height={customHeading
+      ? pu(INITIATIVE.subjectHeight.villain - 2 * INITIATIVE.textTop, FRAME)
+      : undefined}
     style:--rule-bottom={pu(INITIATIVE.ruleBottomInset[key], FRAME)}
   >
     <div
@@ -139,7 +151,7 @@
       style:background={fillCss(style.fill)}
     >
       {#if style.showArtwork}
-        <CardArt artwork={style.artwork} background="transparent" />
+        <CardArt artwork={style.artwork} background="transparent" useCrop={false} offsetFromWindow />
       {/if}
     </div>
 
@@ -152,8 +164,8 @@
     <div
       class="label"
       style:left={pu(INITIATIVE.labelCenterX - INITIATIVE.labelSize / 2 - INITIATIVE.interior.x, FRAME)}
-      style:top={pu(INITIATIVE.textTop, FRAME)}
-      style:bottom={pu(INITIATIVE.textTop, FRAME)}
+      style:top={customHeading ? undefined : 'var(--label-inset)'}
+      style:bottom={customHeading ? undefined : 'var(--label-inset)'}
       style:width={pu(INITIATIVE.labelSize, FRAME)}
       style:font-size={pu(INITIATIVE.labelSize, FRAME)}
       style:color={style.ink}
@@ -176,41 +188,20 @@
     <!-- Band 2 body: Right Now, with the MOVE badge aligned right. -->
     {:else if key === 'rightNow'}
       <div
-        class="body"
+        class="body rich-card-text"
         style:margin-left={pu(INITIATIVE.textX - INITIATIVE.interior.x, FRAME)}
         style:padding-block={pu(INITIATIVE.textTop, FRAME)}
         style:width={pu(rightNowWidth, FRAME)}
-        style:font-size={pu(INITIATIVE.bodySize, FRAME)}
         style:line-height={INITIATIVE.bodyLineHeight}
         style:color={style.ink}
       >
-        <!--
-          Guarded rather than handed a placeholder. `AbilityText`'s placeholder is
-          drawn copy, not editor chrome — this component *is* what the exporter
-          photographs — so a blank Right Now printed a grey "What happens right
-          now." onto the finished card. A band the author deliberately left empty
-          has to come out empty; the editor's own field carries the hint instead.
-        -->
-        {#if rightNowText}
-          <AbilityText
-            ability={{
-              textSize: null,
-              plain: rightNowText,
-              immediately: '',
-              duringCombat: '',
-              afterCombat: '',
-              bonusAbilities: []
-            }}
-            subject={abilitySubject}
-            {customSymbols}
-          />
-        {/if}
+        {@html rightNowText}
       </div>
 
       {#if card.showMove}
         <div
           class="move"
-          style:left={pu(badge.right - badge.width - INITIATIVE.interior.x, FRAME)}
+          style:left={pu(badgeLeft - INITIATIVE.interior.x, FRAME)}
           style:top={pu(badgeTop, FRAME)}
           style:width={pu(badge.width, FRAME)}
           style:height={pu(badge.height, FRAME)}
@@ -224,7 +215,7 @@
         -->
         <div
           class="move-value"
-          style:left={pu(badge.right - badge.width + badge.numberOffsetX - INITIATIVE.interior.x, FRAME)}
+          style:left={pu(badgeLeft + badge.numberOffsetX - INITIATIVE.interior.x, FRAME)}
           style:top={pu(digitTopToBoxTop(badgeTop + badge.numberOffsetY, badge.numberSize), FRAME)}
           style:font-size={pu(badge.numberSize, FRAME)}
           style:scale="{badge.numberCondense} 1"
@@ -236,7 +227,7 @@
     <!-- Band 3 body: End of Round. -->
     {:else}
       <div
-        class="body"
+        class="body rich-card-text"
         style:margin-left={pu(INITIATIVE.textX - INITIATIVE.interior.x, FRAME)}
         style:padding-top={pu(
           capTopToBoxTop(
@@ -248,25 +239,10 @@
         )}
         style:padding-bottom={pu(INITIATIVE.textTop, FRAME)}
         style:width={pu(INITIATIVE.textWidth, FRAME)}
-        style:font-size={pu(INITIATIVE.bodySize, FRAME)}
         style:line-height={INITIATIVE.bodyLineHeight}
         style:color={style.ink}
       >
-        <!-- Same reasoning as the Right Now band above: blank prints blank. -->
-        {#if card.endOfRound.trim()}
-          <AbilityText
-            ability={{
-              textSize: null,
-              plain: card.endOfRound,
-              immediately: '',
-              duringCombat: '',
-              afterCombat: '',
-              bonusAbilities: []
-            }}
-            subject={abilitySubject}
-            {customSymbols}
-          />
-        {/if}
+        {@html endOfRoundText}
       </div>
     {/if}
   </section>
@@ -281,6 +257,7 @@
   style:width={px(INITIATIVE.interior.width, FRAME)}
   style:height={py(INITIATIVE.interior.height, FRAME)}
   style:gap={pu(INITIATIVE.bandGap, FRAME)}
+  style:--copy-size={pu(INITIATIVE.bodySize, FRAME)}
   style:--rule-x={pu(INITIATIVE.ruleX - INITIATIVE.interior.x, FRAME)}
   style:--rule-width={pu(INITIATIVE.ruleWidth, FRAME)}
 >
@@ -310,6 +287,20 @@
 
   .subject-band { height: var(--band-min-height); }
   .end-of-round-band { flex: 1 0 auto; }
+
+  /* Let a custom heading grow a short minion band up to the standard subject height. */
+  .subject-band.custom-heading {
+    display: grid;
+    align-items: start;
+    height: auto;
+    padding-block: var(--label-inset);
+  }
+
+  .custom-heading .label {
+    position: relative;
+    height: max-content;
+    max-height: var(--label-max-height);
+  }
 
   .band-bg {
     position: absolute;
@@ -366,9 +357,18 @@
   /* Leading comes from `INITIATIVE.bodyLineHeight`, set inline on each band. */
   .body {
     position: relative;
-    font-family: var(--card-font-title);
-    font-weight: var(--card-font-title-weight);
+    font-family: var(--card-font-text);
+    font-weight: var(--card-font-text-weight);
+    font-size: var(--copy-size);
+    text-wrap: pretty;
+    white-space: pre-wrap;
     /* Natural text height grows Right Now; flex gives End of Round the rest. */
+  }
+
+  .body :global(p:last-child) { margin-bottom: 0; }
+  .body :global(b), .body :global(strong) {
+    font-weight: 700;
+    font-synthesis-weight: auto;
   }
 
   /* Badge art is a black shape with alpha, so it is masked, not drawn. */

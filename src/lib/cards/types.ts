@@ -326,6 +326,8 @@ export interface ActionCard extends CardCommon {
   title: string;
   /** `null` means the symbol is not printed at all. */
   attack: number | null;
+  /** In the opponent template, prints Scheme in the attack slot. */
+  opponentScheme: boolean;
   defense: number | null;
   boost: number | null;
   /** A custom-symbol token rendered in the boost disc instead of its value. */
@@ -432,6 +434,9 @@ export type InitiativeBands = Record<InitiativeBandKey, InitiativeBandStyle>;
 export interface InitiativeCard extends CardCommon {
   type: 'initiative';
   variant: InitiativeVariant;
+  /** Heading choice is independent of whether the card acts or resolves an effect. */
+  useCustomHeading: boolean;
+  customHeading: string;
   subject: InitiativeSubject;
   /** The figure this card acts for. Supplies the move value when set. */
   characterId: CharacterId | null;
@@ -439,9 +444,9 @@ export interface InitiativeCard extends CardCommon {
   subjectText: string;
   /** Used when no character is assigned. */
   moveValue: number;
-  /** Middle band: what happens right now. */
+  /** Middle band rich text, including legacy plain text and tokens. */
   rightNow: string;
-  /** Bottom band: what happens at the end of the round. */
+  /** Bottom band rich text, including legacy plain text and tokens. */
   endOfRound: string;
   /** Print the MOVE badge on the right of the Right Now band. */
   showMove: boolean;
@@ -568,6 +573,7 @@ export const INITIATIVE_SUBJECT_LABELS: Readonly<Record<InitiativeSubject, strin
 
 /** The banner an initiative card prints, e.g. "Villain Effect". */
 export function initiativeHeading(card: InitiativeCard): string {
+  if (card.useCustomHeading) return card.customHeading.trim() || 'Custom';
   const subject = INITIATIVE_SUBJECT_LABELS[card.subject];
   return card.variant === 'effect' ? `${subject} Effect` : subject;
 }

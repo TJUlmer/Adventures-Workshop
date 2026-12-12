@@ -1,12 +1,12 @@
 <script lang="ts">
   import { cardLabel } from '$lib/cards/factory';
-  import { isNonCombatTemplate } from '$lib/cards/presentation';
+  import { isNonCombatTemplate, resolveActionLayout } from '$lib/cards/presentation';
   import type { Card, CombatSymbol } from '$lib/cards/types';
   import { CARD_TYPE_META, initiativeHeading } from '$lib/cards/types';
   import { characterLabel } from '$lib/characters/factory';
   import { deckLabel } from '$lib/decks/factory';
   import type { Deck, DeckId } from '$lib/decks/types';
-  import { actionLayoutForCard, deckOwner } from '$lib/sets/queries';
+  import { actionLayoutForCard, characterForCard, deckOwner } from '$lib/sets/queries';
   import { cardDrag, sideOf } from '$lib/state/card-drag.svelte';
   import { isCardSelected } from '$lib/state/selection';
   import { workshop } from '$lib/state/workshop.svelte';
@@ -161,7 +161,13 @@
   /** A compact read of what the card carries, right-aligned in the row. */
   const trailing = $derived.by(() => {
     if (card.type === 'action') {
-      if (isNonCombatTemplate(actionLayoutForCard(workshop.adventure, card)?.template)) return '';
+      const layout = actionLayoutForCard(workshop.adventure, card);
+      if (isNonCombatTemplate(layout?.template)) return '';
+      if (card.opponentScheme && resolveActionLayout(
+        layout, characterForCard(workshop.adventure, card)?.role
+      ).template === 'opponent') {
+        return card.defense === null ? 'Scheme' : `Scheme D${card.defense}`;
+      }
       if (card.symbol !== null) {
         if (card.symbol === 'scheme' || card.symbolValue === null) return '';
         return `${SYMBOL_LETTERS[card.symbol]}${card.symbolValue}`;

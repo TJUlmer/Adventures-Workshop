@@ -279,56 +279,27 @@
   {/if}
 {:else}
 <Section title="Card" columns={2} prominentHeading>
-  {#if isHero}
-    <!--
-      Card title first and prominent, ahead of Name override — the title is
-      what prints and what an author actually fills in; the override is the
-      edge case, blank on nearly every card (see its own placeholder).
-    -->
-    <FormattedTextField
-      label="Card title"
-      value={card.title}
-      placeholder="Card title"
-      prominent
-      multiline={false}
-      onchange={(title) => edit((target) => (target.title = title))}
-      customSymbols={workshop.adventure.customSymbols}
-      editorTarget={CARD_EDIT_MARKERS.title}
-    />
+  <FormattedTextField
+    label="Card title"
+    value={card.title}
+    placeholder="Card title"
+    prominent
+    multiline={false}
+    onchange={(title) => edit((target) => (target.title = title))}
+    customSymbols={workshop.adventure.customSymbols}
+    editorTarget={CARD_EDIT_MARKERS.title}
+  />
 
-    <AbilityField
-      label="Name override"
-      value={card.name}
-      placeholder="Leave blank to use the selected character’s name"
-      singleLine
-      customOnly
-      customSymbols={workshop.adventure.customSymbols}
-      editorTarget={CARD_EDIT_MARKERS.ownerName}
-      onchange={(name) => edit((target) => (target.name = name))}
-    />
-  {:else}
-    <AbilityField
-      label="Name on the ribbon"
-      value={card.name}
-      placeholder="Villain name"
-      singleLine
-      customOnly
-      prominent
-      customSymbols={workshop.adventure.customSymbols}
-      editorTarget={CARD_EDIT_MARKERS.ownerName}
-      onchange={(name) => edit((target) => (target.name = name))}
-    />
-
-    <FormattedTextField
-      label="Card title"
-      value={card.title}
-      placeholder="Card title"
-      multiline={false}
-      onchange={(title) => edit((target) => (target.title = title))}
-      customSymbols={workshop.adventure.customSymbols}
-      editorTarget={CARD_EDIT_MARKERS.title}
-    />
-  {/if}
+  <AbilityField
+    label="Name override"
+    value={card.name}
+    placeholder="Leave blank to use the selected character’s name"
+    singleLine
+    customOnly
+    customSymbols={workshop.adventure.customSymbols}
+    editorTarget={CARD_EDIT_MARKERS.ownerName}
+    onchange={(name) => edit((target) => (target.name = name))}
+  />
 
   <Slider
     label="Ribbon name width"
@@ -515,6 +486,7 @@
           editorTarget={CARD_EDIT_MARKERS.attack}
           symbol={CARD_SYMBOLS.attack}
           value={card.attack}
+          disabled={card.opponentScheme}
           defaultValue={2}
           onchange={(attack) => edit((target) => (target.attack = attack))}
         />
@@ -538,6 +510,18 @@
             onchange={(boost) => edit((target) => (target.boost = boost))}
           />
         </div>
+        <button
+          type="button"
+          class="scheme-toggle"
+          class:active={card.opponentScheme}
+          role="switch"
+          aria-checked={card.opponentScheme}
+          title="Replace the Attack slot with Scheme"
+          onclick={() => edit((target) => (target.opponentScheme = !target.opponentScheme))}
+        >
+          <img src={CARD_SYMBOLS.scheme} alt="" />
+          Scheme
+        </button>
       </div>
     {/key}
 
@@ -547,9 +531,9 @@
         so they get a stack apiece rather than one shared list.
       -->
       <AbilityStack
-        title="Attack side"
+        title={card.opponentScheme ? 'Scheme side' : 'Attack side'}
         sourceRegion="primary-ability"
-        symbol={CARD_SYMBOLS.attack}
+        symbol={CARD_SYMBOLS[card.opponentScheme ? 'scheme' : 'attack']}
         hint="Printed above the floating separator."
         ability={card.ability}
         onchange={(patch) => edit((target) => Object.assign(target.ability, patch))}
@@ -1077,10 +1061,40 @@
 
   .values {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
     align-items: end;
     gap: var(--space-2);
   }
+
+  .scheme-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    text-align: start;
+  }
+
+  .scheme-toggle img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+    filter: grayscale(1) opacity(0.45);
+  }
+
+  .scheme-toggle.active {
+    border-color: var(--border-accent);
+    background: var(--accent-soft);
+    color: var(--text-primary);
+  }
+
+  .scheme-toggle.active img { filter: none; }
 
   .split-values {
     display: grid;
@@ -1109,7 +1123,11 @@
   }
 
   .values .boost-slot {
-    grid-column: 3;
+    grid-column: auto;
+  }
+
+  @container workspace (max-width: 620px) {
+    .values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   @container workspace (max-width: 480px) {

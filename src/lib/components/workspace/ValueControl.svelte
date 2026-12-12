@@ -15,6 +15,7 @@
     value: number | null;
     /** Required combat values remain editable without offering a hide action. */
     removable?: boolean;
+    disabled?: boolean;
     /** Symbol image, or a drawn ring for boost. */
     symbol?: string;
     min?: number;
@@ -30,6 +31,7 @@
     label,
     value,
     removable = true,
+    disabled = false,
     symbol,
     min = 0,
     max = 20,
@@ -61,17 +63,17 @@
   }
 
   function toggle(): void {
-    if (on && !removable) return;
+    if (disabled || (on && !removable)) return;
     onchange(on ? null : clamp(remembered ?? defaultValue));
   }
 
   function nudge(delta: number): void {
-    if (value === null) return;
+    if (disabled || value === null) return;
     onchange(clamp(value + delta));
   }
 
   function onWheel(event: WheelEvent): void {
-    if (!on) return;
+    if (!on || disabled) return;
     event.preventDefault();
     nudge(event.deltaY < 0 ? 1 : -1);
   }
@@ -87,7 +89,7 @@
   }
 </script>
 
-<div class="value" class:on>
+<div class="value" class:on class:disabled>
   {#snippet valueLabel()}
     {#if symbol}
       <img class="symbol" src={symbol} alt="" />
@@ -103,6 +105,7 @@
       type="button"
       class="toggle"
       aria-pressed={on}
+      {disabled}
       title={on ? `Remove ${label.toLowerCase()}` : `Add ${label.toLowerCase()}`}
       onclick={toggle}
     >
@@ -114,7 +117,7 @@
 
   {#if on && value !== null}
     <div class="stepper">
-      <button type="button" class="step" aria-label="Decrease {label}" onclick={() => nudge(-1)}>
+      <button type="button" class="step" aria-label="Decrease {label}" {disabled} onclick={() => nudge(-1)}>
         −
       </button>
       <input
@@ -123,6 +126,7 @@
         {min}
         {max}
         {value}
+        {disabled}
         aria-label={label}
         data-card-editor-target={editorTarget}
         onwheel={onWheel}
@@ -132,7 +136,7 @@
           if (!Number.isNaN(next)) onchange(clamp(next));
         }}
       />
-      <button type="button" class="step" aria-label="Increase {label}" onclick={() => nudge(1)}>
+      <button type="button" class="step" aria-label="Increase {label}" {disabled} onclick={() => nudge(1)}>
         +
       </button>
     </div>
@@ -164,6 +168,8 @@
     background: var(--surface-raised);
     border-color: var(--border-default);
   }
+
+  .value.disabled { opacity: 0.55; }
 
   /* Stretched across the tile so the whole surface is the hit area. */
   .toggle {

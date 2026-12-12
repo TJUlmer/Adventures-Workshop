@@ -195,7 +195,7 @@ export function assessSet(set: AdventureSet): SetHealth {
       return (template === 'illustrated' || template === 'text-only' || template === 'two-part') &&
         richTextIsEmpty(card.illustratedBody ?? '');
     }
-    if (card.type === 'initiative') return !card.rightNow.trim() && !card.endOfRound.trim();
+    if (card.type === 'initiative') return richTextIsEmpty(card.rightNow) && richTextIsEmpty(card.endOfRound);
     return richTextIsEmpty(card.body);
   });
   if (emptyText.length > 0) {

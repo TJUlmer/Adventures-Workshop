@@ -1613,7 +1613,10 @@ export const INITIATIVE = {
   moveBadge: {
     width: 250,
     height: 311,
-    right: 1339,
+    /** Right inset matched to the numeral clearance on the Skunk Ape reference. */
+    right: 1311,
+    /** The widest supported two-digit value needs this much extra room at the same scale. */
+    twoDigitRoom: 97,
     /** Left edge of the number, relative to the badge. */
     numberOffsetX: 150,
     /** Digit top, relative to the badge. */

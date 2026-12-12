@@ -168,7 +168,7 @@ export interface ArtLayout {
   opacity: string;
 }
 
-export function artLayout(artwork: Artwork): ArtLayout {
+export function artLayout(artwork: Artwork, { offsetFromWindow = false } = {}): ArtLayout {
   const { crop, transform, adjustments } = artwork;
   const width = crop.width > 0 ? crop.width : 1;
   const height = crop.height > 0 ? crop.height : 1;
@@ -183,8 +183,10 @@ export function artLayout(artwork: Artwork): ArtLayout {
     adjustments.blur > 0 ? `blur(${(adjustments.blur * 2).toFixed(2)}cqw)` : ''
   ].filter(Boolean);
 
+  const offsetX = `${(transform.offsetX * 100).toFixed(3)}${offsetFromWindow ? 'cqw' : '%'}`;
+  const offsetY = `${(transform.offsetY * 100).toFixed(3)}${offsetFromWindow ? 'cqh' : '%'}`;
   const parts = [
-    `translate(${(transform.offsetX * 100).toFixed(3)}%, ${(transform.offsetY * 100).toFixed(3)}%)`,
+    `translate(${offsetX}, ${offsetY})`,
     `rotate(${transform.rotation}deg)`,
     `scale(${(
       (transform.flipX ? -transform.scale : transform.scale) * transform.stretchX

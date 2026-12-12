@@ -323,7 +323,8 @@ export function renderRichTextBreaks(html: string): string {
 /** Plain-text projection, for search, counts and empty checks. */
 export function richTextToPlain(html: string): string {
   const template = document.createElement('template');
-  template.innerHTML = html;
+  // textContent alone joins words on either side of a paragraph or line break.
+  template.innerHTML = html.replace(/<br\b[^>]*>|<\/(?:p|div|li|h3|h4)>/gi, '$& ');
   return (template.content.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 

@@ -21,14 +21,16 @@
     fit?: 'cover' | 'contain';
     /** Apply an explicit source crop instead of exposing the complete picture box. */
     useCrop?: boolean;
+    /** Keep the position sliders relative to the window as the picture extends past it. */
+    offsetFromWindow?: boolean;
   }
 
-  let { artwork, background, fit = 'cover', useCrop = true }: Props = $props();
+  let { artwork, background, fit = 'cover', useCrop = true, offsetFromWindow = false }: Props = $props();
 
   let sourceAspect = $state(1);
 
   const layout = $derived(
-    artLayout(useCrop ? artwork : { ...artwork, crop: FULL_CROP })
+    artLayout(useCrop ? artwork : { ...artwork, crop: FULL_CROP }, { offsetFromWindow })
   );
   const mask = $derived(artMaskCss(artwork.effects));
   const present = $derived(hasArtwork(artwork));

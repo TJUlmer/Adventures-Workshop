@@ -39,7 +39,6 @@
     symbolUrl,
     TEMPLATE_ASSETS
   } from './assets';
-  import type { CardSymbolName } from './assets';
   import CardArt from './CardArt.svelte';
   import { fitCondenseHeight, fitCondenseWidth, fitHeight } from './fit-text';
   import {
@@ -127,8 +126,8 @@
   const TITLE_MAX_LINES = 2;
 
   interface ValueRow {
-    key: CardSymbolName;
-    value: number;
+    key: 'attack' | 'defense' | 'scheme';
+    value: number | null;
     /** Row top edge, in bleed pixels. */
     top: number;
   }
@@ -164,7 +163,7 @@
    */
   const printedRibbonName = $derived.by(() => {
     if (card.name.trim()) return card.name;
-    if (!isHero) return shortName || 'Villain Name';
+    if (!isHero) return shortName || (character?.role === 'minion' ? 'Minion Name' : 'Villain Name');
     if (card.owner === 'any') return 'ANY';
     const sidekick = character && sidekickForCardOwner(character, card.owner);
     if (sidekick || card.owner === 'sidekick') {
@@ -244,6 +243,7 @@
   /** Untouched defense copy shares the attack effect; an intentional space retains the split. */
   const hasSeparateDefenseAbility = $derived(!abilityIsEmpty(card.defenseAbility, true));
   const usesSplitBody = $derived(card.split && hasSeparateDefenseAbility);
+  const showOpponentScheme = $derived(!isHero && card.opponentScheme);
   // Reserve divider space separately so a full body keeps the same room for copy.
   const bonusDividerClearance = $derived(
     card.showBonusAttack && (usesSplitBody || !abilityIsEmpty(card.ability))
@@ -286,7 +286,7 @@
   );
 
   /**
-   * Attack then defense, skipping whichever the card does not print.
+   * Attack or Scheme, followed by defense when present.
    *
    * An ordinary hero's combat value lives in the ribbon. Split combat with no
    * defense copy deliberately falls through to this ordinary value-stack
@@ -295,8 +295,9 @@
    */
   const values = $derived.by((): ValueRow[] => {
     if (isHero && (!card.split || usesSplitBody)) return [];
-    const present: { key: CardSymbolName; value: number }[] = [];
-    if (card.attack !== null) present.push({ key: 'attack', value: card.attack });
+    const present: Omit<ValueRow, 'top'>[] = [];
+    if (showOpponentScheme) present.push({ key: 'scheme', value: null });
+    else if (card.attack !== null) present.push({ key: 'attack', value: card.attack });
     if (card.defense !== null) present.push({ key: 'defense', value: card.defense });
 
     return present.map((row, index) => ({
@@ -304,6 +305,14 @@
       top: VALUE_STACK.firstRowTop + index * VALUE_STACK.rowPitch
     }));
   });
+
+  function valueSymbolSize(key: ValueRow['key']): { width: number; height: number } {
+    const size = CARD_SYMBOL_SIZES[key];
+    if (key !== 'scheme') return size;
+    // The opponent reference gives Scheme the attack symbol's height.
+    const height = CARD_SYMBOL_SIZES.attack.height;
+    return { width: size.width * height / size.height, height };
+  }
 
   const hasValues = $derived(values.length > 0);
 
@@ -327,7 +336,7 @@
   const valuesRun = $derived.by(() => {
     const last = values.at(-1);
     if (!last) return 0;
-    return last.top + CARD_SYMBOL_SIZES[last.key].height - ABILITY_RULE.y;
+    return last.top + valueSymbolSize(last.key).height - ABILITY_RULE.y;
   });
 
   /** Where the ability text's line box starts, relative to the rule's top. */
@@ -823,7 +832,7 @@
       {:else}
         {#if hasValues}
           {#each values as row (row.key)}
-            {@const size = CARD_SYMBOL_SIZES[row.key]}
+            {@const size = valueSymbolSize(row.key)}
             <img
               class="value-symbol"
               src={CARD_SYMBOLS[row.key]}
@@ -832,22 +841,24 @@
               style:top={pu(belowTitleRule(row.top))}
               style:width={pu(size.width)}
             />
-            <span
-              class="value-number"
-              data-card-edit-target={row.key === 'attack'
-                ? CARD_EDIT_MARKERS.attack
-                : CARD_EDIT_MARKERS.defense}
-              style:left={pu(VALUE_STACK.numberX - BODY_PANEL.x)}
-              style:top={pu(
-                belowTitleRule(
-                  digitTopToBoxTop(row.top + VALUE_STACK.numberOffset, VALUE_STACK.numberSize)
-                )
-              )}
-              style:font-size={pu(VALUE_STACK.numberSize)}
-              style:color={theme.bodyInk}
-            >
-              {row.value}
-            </span>
+            {#if row.value !== null}
+              <span
+                class="value-number"
+                data-card-edit-target={row.key === 'attack'
+                  ? CARD_EDIT_MARKERS.attack
+                  : CARD_EDIT_MARKERS.defense}
+                style:left={pu(VALUE_STACK.numberX - BODY_PANEL.x)}
+                style:top={pu(
+                  belowTitleRule(
+                    digitTopToBoxTop(row.top + VALUE_STACK.numberOffset, VALUE_STACK.numberSize)
+                  )
+                )}
+                style:font-size={pu(VALUE_STACK.numberSize)}
+                style:color={theme.bodyInk}
+              >
+                {row.value}
+              </span>
+            {/if}
           {/each}
         {/if}
 
@@ -1416,9 +1427,11 @@
         </div>
       {/if}
 
-      {@const value = side.key === 'attack' ? card.attack : card.defense}
+      {@const kind = side.key === 'attack' && showOpponentScheme ? 'scheme' : side.key}
+      {@const value = kind === 'scheme' ? null : kind === 'attack' ? card.attack : card.defense}
+      {@const hasSymbol = kind === 'scheme' || value !== null}
       {@const ability = side.key === 'attack' ? card.ability : card.defenseAbility}
-      {@const symbol = CARD_SYMBOL_SIZES[side.key]}
+      {@const symbol = valueSymbolSize(kind)}
       <div
         class="half"
         class:upper={side.key === 'attack'}
@@ -1433,15 +1446,17 @@
              every element in one wrapper makes the symbol, value and copy move
              together as the half expands. -->
         <div class="half-content">
-          {#if value !== null}
+          {#if hasSymbol}
             <img
               class="split-symbol"
-              src={CARD_SYMBOLS[side.key]}
-              alt={side.key}
+              src={CARD_SYMBOLS[kind]}
+              alt={kind}
               style:left={px(VALUE_STACK.symbolCenterX - symbol.width / 2 - BODY_PANEL.x, BODY_PANEL)}
               style:top="0"
               style:width={pu(symbol.width)}
             />
+          {/if}
+          {#if value !== null}
             <span
               class="split-number"
               data-card-edit-target={side.key === 'attack'
@@ -1466,13 +1481,13 @@
           <div
             class="ability-block"
             style:margin-left={px(ABILITY_RULE.x - BODY_PANEL.x, BODY_PANEL)}
-            style:min-height={pu(value === null ? 0 : symbol.height)}
+            style:min-height={pu(hasSymbol ? symbol.height : 0)}
           >
             <!--
               The horizontal split can be intentional even without printed copy.
               Each vertical rule still needs visible content on its own half.
             -->
-            {#if value !== null && !abilityIsEmpty(ability)}
+            {#if hasSymbol && !abilityIsEmpty(ability)}
               <div
                 class="rule-v"
                 style:width={pu(ABILITY_RULE.width)}

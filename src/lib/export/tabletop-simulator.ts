@@ -413,11 +413,12 @@ function scaleOf(mm: { readonly width: number; readonly height: number }): numbe
 }
 
 /** One line of rules text, for the card's TTS description. */
-function describe(card: Card): string {
+function describe(card: Card, template: ActionDeckTemplate): string {
   switch (card.type) {
     case 'action': {
       const parts: string[] = [];
-      if (card.attack !== null) parts.push(`Attack ${card.attack}`);
+      if (template === 'opponent' && card.opponentScheme) parts.push('Scheme');
+      else if (card.attack !== null) parts.push(`Attack ${card.attack}`);
       if (card.defense !== null) parts.push(`Defense ${card.defense}`);
       if (card.boost !== null) parts.push(`Boost ${card.boost}`);
       const stats = parts.join(' · ');
@@ -427,13 +428,16 @@ function describe(card: Card): string {
         .join(' / ');
       return [stats, text].filter(Boolean).join('\n');
     }
-    case 'initiative':
+    case 'initiative': {
+      const rightNow = richTextToPlain(card.rightNow);
+      const endOfRound = richTextToPlain(card.endOfRound);
       return [
-        card.rightNow && `Right now: ${card.rightNow}`,
-        card.endOfRound && `End of round: ${card.endOfRound}`
+        rightNow && `Right now: ${rightNow}`,
+        endOfRound && `End of round: ${endOfRound}`
       ]
         .filter(Boolean)
         .join('\n');
+    }
     default:
       return richTextToPlain(card.body);
   }
@@ -475,7 +479,8 @@ function cardName(plan: TtsCardPlan): { nickname: string; description: string } 
       description: 'Reference card — keep it face up in front of you.'
     };
   }
-  let description = describe(plan.card);
+  const template = plan.template ?? (plan.character?.role === 'hero' ? 'hero' : 'opponent');
+  let description = describe(plan.card, template);
   if (plan.card.type === 'action' && isNonCombatTemplate(plan.template)) {
     const body = richTextToPlain(plan.card.illustratedBody ?? '');
     const panels = plan.template === 'two-part' ? plan.card.textPanels : undefined;

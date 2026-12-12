@@ -227,7 +227,7 @@
           <Slider
             label="Scale"
             value={style.artwork.transform.scale}
-            min={0.2}
+            min={0.01}
             max={4}
             step={0.01}
             neutral={1}

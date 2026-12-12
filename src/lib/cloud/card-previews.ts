@@ -146,8 +146,10 @@ function renderFingerprint(
       statCardEntry: dependencyFingerprint(renderJob.stage.statCardEntry, cache),
       theme: dependencyFingerprint(renderJob.stage.theme, cache),
       ...(renderJob.stage.actionLayout ? { actionLayout: renderJob.stage.actionLayout } : {}),
-      // Typography changes invalidate only previews that use this face.
+      // Renderer changes invalidate only previews that use the affected face.
       ...(renderJob.stage.actionLayout?.template === 'illustrated' ? { illustratedFaceVersion: 3 } : {}),
+      ...(face?.type === 'initiative' ? { initiativeFaceVersion: 2 } : {}),
+      ...(face?.type === 'action' && renderJob.stage.character?.role === 'minion' ? { minionFaceVersion: 1 } : {}),
       side: renderJob.stage.side,
       initiativeSubject: renderJob.stage.initiativeSubject,
       customSymbols: dependencyFingerprint(renderJob.stage.customSymbols, cache)

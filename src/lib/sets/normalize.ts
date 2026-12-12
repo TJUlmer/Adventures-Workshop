@@ -1051,6 +1051,8 @@ function normalizeCard(value: unknown): Card | null {
         ...common,
         type: 'initiative',
         variant: raw['variant'] === 'effect' ? 'effect' : 'card',
+        useCustomHeading: bool(raw['useCustomHeading'], false),
+        customHeading: str(raw['customHeading']),
         subject: raw['subject'] === 'minion' ? 'minion' : 'villain',
         characterId: typeof raw['characterId'] === 'string' ? raw['characterId'] : null,
         subjectText: str(raw['subjectText']),
@@ -1111,6 +1113,7 @@ function normalizeCard(value: unknown): Card | null {
             : []
         } } : {}),
         attack: nullableNum(raw['attack'], 2),
+        opponentScheme: bool(raw['opponentScheme'], false),
         defense: nullableNum(raw['defense'], null),
         boost: nullableNum(raw['boost'], null),
         boostSymbol: str(raw['boostSymbol']),

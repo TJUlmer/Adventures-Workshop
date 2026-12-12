@@ -17,9 +17,11 @@
   import type { CharacterId } from '$lib/characters/types';
   import { asId } from '$lib/core/id';
   import { workshop } from '$lib/state/workshop.svelte';
+  import { sanitizeRichText } from '$lib/text/rich-text';
   import {
     Field,
     NumberInput,
+    RichTextEditor,
     Section,
     Select,
     SegmentedControl,
@@ -27,7 +29,6 @@
     TextArea,
     TextInput
   } from '$lib/ui';
-  import AbilityField from './AbilityField.svelte';
 
   interface Props {
     card: InitiativeCard;
@@ -35,15 +36,16 @@
 
   let { card }: Props = $props();
 
-  const variantSegments = $derived(
-    INITIATIVE_VARIANTS.map((variant) => ({
+  const variantSegments = $derived([
+    ...INITIATIVE_VARIANTS.map((variant) => ({
       value: variant,
       label:
         variant === 'card'
           ? `${INITIATIVE_SUBJECT_LABELS[card.subject]} card`
           : `${INITIATIVE_SUBJECT_LABELS[card.subject]} effect`
-    }))
-  );
+    })),
+    { value: 'custom' as const, label: 'Custom' }
+  ]);
 
   /** Only figures that can act on an initiative card. */
   const assignable = $derived(
@@ -94,11 +96,24 @@
   <Field label="Initiative card type">
     <SegmentedControl
       label="Initiative card type"
-      value={card.variant}
+      value={card.useCustomHeading ? 'custom' : card.variant}
       segments={variantSegments}
-      onchange={(variant) => edit((target) => (target.variant = variant))}
+      onchange={(variant) => edit((target) => {
+        target.useCustomHeading = variant === 'custom';
+        if (variant !== 'custom') target.variant = variant;
+      })}
     />
   </Field>
+
+  {#if card.useCustomHeading}
+    <Field label="Rotated heading">
+      <TextInput
+        value={card.customHeading}
+        placeholder="Ally or Henchman"
+        oninput={(event) => edit((target) => (target.customHeading = event.currentTarget.value))}
+      />
+    </Field>
+  {/if}
 
   <Field label="Assigned character">
     <Select value={card.characterId ?? ''} options={characterOptions} onchange={assign} />
@@ -123,10 +138,12 @@
     />
   {/snippet}
 
-  <AbilityField
+  <RichTextEditor
     label="Right now"
-    value={card.rightNow}
-    rows={3}
+    value={sanitizeRichText(card.rightNow)}
+    allowSubject
+    preserveLineBreaks
+    customSymbols={workshop.adventure.customSymbols}
     placeholder="What happens as soon as this card is revealed…"
     onchange={(value) => edit((target) => (target.rightNow = value))}
   />
@@ -144,10 +161,12 @@
 </Section>
 
 <Section title="End of round" description="Resolved when the round finishes.">
-  <AbilityField
+  <RichTextEditor
     label="End of round"
-    value={card.endOfRound}
-    rows={4}
+    value={sanitizeRichText(card.endOfRound)}
+    allowSubject
+    preserveLineBreaks
+    customSymbols={workshop.adventure.customSymbols}
     placeholder="What happens when the round ends…"
     onchange={(value) => edit((target) => (target.endOfRound = value))}
   />

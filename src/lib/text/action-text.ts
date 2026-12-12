@@ -126,8 +126,26 @@ export function renderActionText(
   customSymbols: readonly CustomSymbol[],
   symbolClass = 'symbol'
 ): string {
+  return resolveAbilityTokens(sanitizeActionText(html), subject, customSymbols, symbolClass);
+}
+
+/** Initiative copy uses the same tokens and keeps the prose editor's formatting. */
+export function renderRichAbilityText(
+  html: string,
+  subject: string,
+  customSymbols: readonly CustomSymbol[]
+): string {
+  return resolveAbilityTokens(sanitizeRichText(html), subject, customSymbols, 'symbol');
+}
+
+function resolveAbilityTokens(
+  html: string,
+  subject: string,
+  customSymbols: readonly CustomSymbol[],
+  symbolClass: string
+): string {
   const template = document.createElement('template');
-  template.innerHTML = resolveCustomSymbolImages(sanitizeActionText(html), customSymbols);
+  template.innerHTML = resolveCustomSymbolImages(html, customSymbols);
 
   const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
   const textNodes: Text[] = [];
