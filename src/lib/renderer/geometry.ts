@@ -1114,12 +1114,8 @@ export const HERO_SPLIT_ART_WINDOW_HEIGHT = HERO_SPLIT_DIVIDER_Y - INTERIOR.y;
  * Split cards divide the body panel into an attack half and a defense half,
  * each with its own ability stack.
  *
- * The separator floats. Rather than computing its position, the halves are laid
- * out as a flex column: the lower half is sized by its content and the upper
- * half takes what is left, while the upper half's content stays anchored to the
- * separator. Spare room therefore collects above the printed effects instead
- * of opening a visual hole between them. These are the constraints that layout
- * works within.
+ * The halves grow with their copy, placing the separator in normal flow.
+ * Hero cards keep both effects together at the foot of their taller panel.
  */
 export const SPLIT = {
   /** Gap below the title rule, where the halves begin. */
@@ -1142,10 +1138,6 @@ export const SPLIT = {
  * always start below the title rule and toggling split never moves it.
  */
 export const SPLIT_TOP = TITLE_RULE.y + TITLE_RULE.height + SPLIT.titleGap;
-
-/** The run the halves get on a card sitting at the printed divider position. */
-export const SPLIT_DEFAULT_HEIGHT =
-  BODY_PANEL.y + BODY_PANEL.height - SPLIT.bottom - SPLIT_TOP;
 
 /**
  * The separator between the halves, drawn from `split_effect_separator.png`:

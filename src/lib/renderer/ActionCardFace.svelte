@@ -92,7 +92,6 @@
     RIBBON_FOOT,
     seamBed,
     SPLIT,
-    SPLIT_DEFAULT_HEIGHT,
     SPLIT_SEPARATOR,
     SPLIT_SEPARATOR_BAR,
     SPLIT_SEPARATOR_OVERHANG,
@@ -819,7 +818,7 @@
     -->
     <div
       class="below-title"
-      class:split-layout={usesSplitBody}
+      class:hero-split-layout={isHero && usesSplitBody}
       style:margin-bottom={bonusDividerClearance > 0 ? pu(bonusDividerClearance) : undefined}
     >
       {#if usesSplitBody}
@@ -1388,18 +1387,14 @@
 {@render nameRibbon(false)}
 
 <!--
-  Split card: two stacked halves with a floating separator. The lower half is
-  sized by its own content and the upper half absorbs the remainder, so the
-  separator rises as the defense side fills up — no measuring, no JS.
-
-  `min-height` is the printed run. Past that the column grows, which is what
-  lets a busy split card push the whole panel up rather than truncate.
+  Hero split effects sit against the foot of their deeper panel. Opponent
+  effects follow the title, growing the panel as their copy fills.
 -->
 {#snippet splitBody()}
   <div
     class="split"
+    class:hero-split={isHero}
     style:margin-inline={pu(-SPLIT_SEPARATOR_OVERHANG)}
-    style:min-height={pu(isHero ? 0 : SPLIT_DEFAULT_HEIGHT)}
     style:color={theme.bodyInk}
   >
     {#each SPLIT_SIDES as side (side.key)}
@@ -1441,10 +1436,7 @@
         )}
         style:padding-block={pu(SPLIT.padding)}
       >
-        <!-- The upper half owns the spare height, but its content sits against
-             the separator rather than at the top of that spare space. Keeping
-             every element in one wrapper makes the symbol, value and copy move
-             together as the half expands. -->
+        <!-- Keep the symbol, value and copy together as the half expands. -->
         <div class="half-content">
           {#if hasSymbol}
             <img
@@ -2437,9 +2429,8 @@
     vertical-align: top;
   }
 
-  /* A compact split stack belongs at the panel's foot. Any unused room sits
-     above the attack half and is surrendered as either side gains copy. */
-  .below-title.split-layout {
+  /* Pin compact hero effects to the foot of their tall panel. */
+  .below-title.hero-split-layout {
     flex: 1 1 auto;
   }
 
@@ -2465,6 +2456,9 @@
      * border. Visible truncation is the signal that the text is too long.
      */
     overflow: hidden;
+  }
+
+  .split.hero-split {
     margin-top: auto;
   }
 
@@ -2506,7 +2500,7 @@
     width: 100%;
   }
 
-  .half.upper .half-content {
+  .hero-split .half.upper .half-content {
     margin-top: auto;
   }
 

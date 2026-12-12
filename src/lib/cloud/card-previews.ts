@@ -11,6 +11,7 @@ import type { CardPngJob } from '$lib/export/card-pngs';
 import { hashEntity } from '$lib/sets/fingerprint';
 import type { AdventureSet } from '$lib/sets/types';
 import { appearanceCopyFor, cardAppearanceCopies, physicalCopies, resolveCardCopy } from '$lib/cards/copy-visuals';
+import { resolveActionLayout } from '$lib/cards/presentation';
 import type { Card } from '$lib/cards/types';
 
 /** Bump whenever the renderer or stored image format changes. */
@@ -148,8 +149,11 @@ function renderFingerprint(
       ...(renderJob.stage.actionLayout ? { actionLayout: renderJob.stage.actionLayout } : {}),
       // Renderer changes invalidate only previews that use the affected face.
       ...(renderJob.stage.actionLayout?.template === 'illustrated' ? { illustratedFaceVersion: 3 } : {}),
-      ...(face?.type === 'initiative' ? { initiativeFaceVersion: 2 } : {}),
+      ...(face?.type === 'initiative' ? { initiativeFaceVersion: face.useCustomHeading ? 3 : 2 } : {}),
       ...(face?.type === 'action' && renderJob.stage.character?.role === 'minion' ? { minionFaceVersion: 1 } : {}),
+      ...(face?.type === 'action' && face.split && resolveActionLayout(
+        renderJob.stage.actionLayout, renderJob.stage.character?.role
+      ).template === 'opponent' ? { opponentSplitFaceVersion: 1 } : {}),
       side: renderJob.stage.side,
       initiativeSubject: renderJob.stage.initiativeSubject,
       customSymbols: dependencyFingerprint(renderJob.stage.customSymbols, cache)

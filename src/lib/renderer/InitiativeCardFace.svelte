@@ -67,11 +67,12 @@
   const badgeTop = (INITIATIVE.rightNowHeight - badge.height) / 2;
 
   /**
-   * A minion's card gets the shorter subject band; a villain's and an effect's
-   * both keep the tall one the print template draws.
+   * Custom headings share the minion card's starting height so a short heading
+   * keeps the extra room available for the other bands.
    */
   const bandBoxes = $derived(
-    initiativeBands(card.subject === 'minion' && card.variant === 'card' ? 'minion' : 'villain')
+    initiativeBands(card.useCustomHeading || (card.subject === 'minion' && card.variant === 'card')
+      ? 'minion' : 'villain')
   );
 
   /**

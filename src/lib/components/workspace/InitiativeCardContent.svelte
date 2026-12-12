@@ -109,7 +109,7 @@
     <Field label="Rotated heading">
       <TextInput
         value={card.customHeading}
-        placeholder="Ally or Henchman"
+        placeholder="Custom Heading"
         oninput={(event) => edit((target) => (target.customHeading = event.currentTarget.value))}
       />
     </Field>

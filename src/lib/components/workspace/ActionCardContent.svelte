@@ -481,6 +481,18 @@
     -->
     {#key card.id}
       <div class="values">
+        <button
+          type="button"
+          class="scheme-toggle"
+          class:active={card.opponentScheme}
+          role="switch"
+          aria-checked={card.opponentScheme}
+          title="Replace the Attack slot with Scheme"
+          onclick={() => edit((target) => (target.opponentScheme = !target.opponentScheme))}
+        >
+          <img src={CARD_SYMBOLS.scheme} alt="" />
+          Scheme
+        </button>
         <ValueControl
           label="Attack"
           editorTarget={CARD_EDIT_MARKERS.attack}
@@ -510,18 +522,6 @@
             onchange={(boost) => edit((target) => (target.boost = boost))}
           />
         </div>
-        <button
-          type="button"
-          class="scheme-toggle"
-          class:active={card.opponentScheme}
-          role="switch"
-          aria-checked={card.opponentScheme}
-          title="Replace the Attack slot with Scheme"
-          onclick={() => edit((target) => (target.opponentScheme = !target.opponentScheme))}
-        >
-          <img src={CARD_SYMBOLS.scheme} alt="" />
-          Scheme
-        </button>
       </div>
     {/key}
 
@@ -1061,7 +1061,7 @@
 
   .values {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    grid-template-columns: auto repeat(3, minmax(0, 1fr));
     align-items: end;
     gap: var(--space-2);
   }
